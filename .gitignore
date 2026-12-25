@@ -1,0 +1,24 @@
+# Never commit data, generated images, model weights, scores or local configuration.
+__pycache__/
+*.pyc
+.env
+.env.*
+*.pt
+*.pth
+*.ckpt
+*.npy
+*.npz
+*.png
+*.jpg
+*.jpeg
+*.bmp
+*.tif
+*.tiff
+*.wsq
+*.brw
+*.xyt
+*.csv
+/data/
+/runs/
+/scores/
+.DS_Store

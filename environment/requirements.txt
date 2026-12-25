@@ -1,0 +1,13 @@
+# Versions used for the paper (Python 3.10.20, CUDA 12.8)
+numpy==1.26.4
+scipy
+opencv-python-headless
+Pillow
+torch==2.11.0
+torchvision
+timm==1.0.28
+torch-fidelity==0.4.0
+pytorch-fid==0.3.0
+prdc==0.2
+scikit-learn
+pytest
