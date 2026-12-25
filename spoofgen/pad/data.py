@@ -93,27 +93,30 @@ def quantize_8bit(x) -> np.ndarray:
     return (np.round((x + 1) * 127.5) / 127.5 - 1).astype(np.float16)
 
 
-def render_set(ckpt: str, sources: list[str], material: str, device: str = "cuda", input_dir: str | None = None,
-               ppi: float = 500.0):
+def render_set(ckpt: str, sources: list, material: str, device: str = "cuda", input_dir: str | None = None,
+               ppi: float = 500.0, kind: str = "b"):
     """Spoofs of one domain rendered by one generator checkpoint, one per source, noise fixed by finger and material.
-    A source is a B file (.npz) or a capture, which is then prepared and encoded (B values rounded to float16)."""
+    A source is a path or a pair [noise key, path]; the noise key defaults to the file stem (LivDet2015 image name,
+    MH_<k> of a model-built identity) and is the finger name for FVC/SFinGe sources (e.g. FVC2004DB1_A_17_1).
+    A path is a B file (.npz) or a capture, which is then prepared and encoded as the input `kind` of
+    `spoofgen.sources.generator_input` (values rounded to float16) at resolution `ppi`."""
     import torch
     from ..generator import load_generator, noise_seed, render
     G, ck = load_generator(ckpt, device)
     mid = ck["materials"].index(material)
     out = []
-    for npz in sources:
-        stem = os.path.splitext(os.path.basename(npz))[0]
-        if input_dir:                                     # one-channel input variants
-            parts = npz.split("/")
-            x = np.load(f"{input_dir}/{parts[-3]}/{parts[-2]}/{stem}.npy").astype(np.float32)
+    for src in sources:
+        key, path = (src[0], src[1]) if isinstance(src, (list, tuple)) else (os.path.splitext(os.path.basename(src))[0], src)
+        if input_dir:                                     # one-channel input variants of LivDet2015 images
+            parts = path.split("/")
+            x = np.load(f"{input_dir}/{parts[-3]}/{parts[-2]}/{os.path.splitext(parts[-1])[0]}.npy").astype(np.float32)
             x = x[None] if x.ndim == 2 else x
-        elif npz.endswith(".npz"):
-            x = np.load(npz)["B"].astype(np.float32)
+        elif path.endswith(".npz"):
+            x = np.load(path)["B"].astype(np.float32)
         else:
             from ..sources import encode_capture
-            x = encode_capture(npz, "b", ppi)
+            x = encode_capture(path, kind, ppi)
         t = torch.from_numpy(np.ascontiguousarray(x))[None].to(device)
-        o = render(G, t, torch.tensor([mid], device=device), [noise_seed(stem, material)])
+        o = render(G, t, torch.tensor([mid], device=device), [noise_seed(key, material)])
         out.append(o[0, 0].cpu().numpy().astype(np.float16))
     return out

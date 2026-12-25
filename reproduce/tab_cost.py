@@ -17,7 +17,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--ours", nargs="+", required=True); ap.add_argument("--receipts", required=True)
+    ap.add_argument("--ours", nargs="+", required=True, help="loss_history.json of the three generator runs")
+    ap.add_argument("--receipts", required=True)
     ap.add_argument("--cyclegan-root", default=""); ap.add_argument("--out", default="results/tab_cost.json")
     a = ap.parse_args()
     from spoofgen.generator import Generator
@@ -25,6 +26,8 @@ if __name__ == "__main__":
     for p in a.ours:
         h = json.load(open(p)); r = next(x for x in h if x["step"] == 20000)
         out["ours_hours"][p] = r["s_per_step"] * 20000 / 3600
+        info = os.path.join(os.path.dirname(p), "RUN_INFO.json")      # written next to it by spoofgen.train
+        out.setdefault("ours_runs", {})[p] = json.load(open(info)) if os.path.exists(info) else None
     if a.cyclegan_root:
         from spoofgen.baselines import load_generator_a
         import torch  # noqa: F401
@@ -40,5 +43,6 @@ if __name__ == "__main__":
     for k, v in out["abbas_runs"].items():
         print(f"  {k:14s} {v['hours']:6.2f} h  {v['gpu']}  shared {v['shared']}")
     for k, v in out["ours_hours"].items():
-        print(f"  ours {os.path.basename(os.path.dirname(k))}: {v:.2f} h")
+        ri = out["ours_runs"][k] or {}
+        print(f"  ours {os.path.basename(os.path.dirname(k))}: {v:.2f} h  {ri.get('device', ri.get('gpu', '?'))}")
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True); json.dump(out, open(a.out, "w"), indent=1)

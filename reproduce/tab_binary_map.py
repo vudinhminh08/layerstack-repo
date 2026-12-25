@@ -28,16 +28,15 @@ if __name__ == "__main__":
     ap.add_argument("--cells", required=True); ap.add_argument("--out", default="results/tab_binary_map.json")
     a = ap.parse_args()
     cells = json.load(open(a.cells))
-    get = lambda c, k_new, k_old: c[k_new] if k_new in c else c[k_old]  # noqa: E731
     out = {}
     for src in SOURCES + ["all"]:
         keys = [k for k in cells if src == "all" or k.split("|")[0] == src]
         kb, kn, lower, clear, fid_lower = [], [], 0, 0, 0
         for k in keys:
-            c = cells[k]; ko, kbin = get(c, "kid_ours", "kid_car"), get(c, "kid_binary", "kid_bin")
+            c = cells[k]; ko, kbin = c["kid_ours"], c["kid_binary"]
             d = kid_val(ko) - kid_val(kbin); s = 2 * math.hypot(ko["subset_sd"] * 1000, kbin["subset_sd"] * 1000)
             kb.append(kid_val(ko)); kn.append(kid_val(kbin)); lower += d < 0; clear += d < -s
-            fid_lower += get(c, "fid_ours", "fid_car") < get(c, "fid_binary", "fid_bin")
+            fid_lower += c["fid_ours"] < c["fid_binary"]
         out[src] = {"mean_kid_b": float(np.mean(kb)), "mean_kid_binary": float(np.mean(kn)), "n": len(keys),
                     "kid_lower": int(lower), "kid_clearly_lower": int(clear), "fid_lower": int(fid_lower)}
         r = out[src]

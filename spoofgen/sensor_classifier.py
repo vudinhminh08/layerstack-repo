@@ -4,7 +4,7 @@ A ResNet-18 (one input channel, trained from scratch, one logit) separates real 
 folds by finger (fingers 1-50 / 51-100); each fold trains on all eight impressions of its fingers of both datasets and
 scores the generated spoofs of the other fold's source fingers (first impression), three classifier seeds
 (seed 100 s + fold). Every image is prepared like the generator inputs (500 ppi, 512 x 512, 2 x_hat - 1) and multiplied
-by the finger support of its own source capture (`cross_fitted_scores`); the polarity of the real images is matched to the generated ones by the
+by the finger support of its own source capture (`cross_fitted_scores`, `scripts/sensor_scores.py`); the polarity of the real images is matched to the generated ones by the
 sign of the median in-support correlation between source and spoof (CrossMatch Play-Doh, our first generator seed).
 Training: Adam (lr 1e-3), batch 32, 30 epochs, BCE loss, random horizontal flip per batch and circular shifts up to
 16 px. Sources syn_000..099 = DB1_A fingers 1-100, syn_100..199 = DB2_A fingers 1-100; label DB1 = 0, DB2 = 1.
@@ -77,7 +77,10 @@ def score(m, X, device="cuda") -> np.ndarray:
     return np.concatenate(out)
 
 
-def cross_fitted_scores(X, M, generated, device="cuda"):
+REFERENCE = ("ours_g1", "cm_playdoh")                    # polarity reference: our first seed, CrossMatch Play-Doh
+
+
+def cross_fitted_scores(X, M, generated, device="cuda", reference=REFERENCE):
     """Scores of the generated spoofs of every arm and code.
 
     X, M: (2, 100, 8, 512, 512) prepared real FVC2004 captures (2 x_hat - 1) of DB1_A / DB2_A and their supports;
@@ -87,8 +90,9 @@ def cross_fitted_scores(X, M, generated, device="cuda"):
     import torch
     torch.backends.cudnn.benchmark = False; torch.backends.cudnn.deterministic = True
     Msrc = np.concatenate([M[0, :, 0], M[1, :, 0]]); Xsrc = np.concatenate([X[0, :, 0], X[1, :, 0]]).astype(np.float32)
-    first = next(iter(generated))
-    g = generated[first].astype(np.float32)
+    if reference not in generated:
+        raise KeyError(f"polarity reference {reference} not among the generated sets")
+    g = generated[reference].astype(np.float32)
     cor = [np.corrcoef(Xsrc[i][Msrc[i]], g[i][Msrc[i]])[0, 1] for i in range(200)]
     sign = 1.0 if np.median(cor) >= 0 else -1.0            # match the polarity of the real images to the spoofs
     X = X * np.float16(sign); Xsrc = Xsrc * sign
@@ -103,3 +107,8 @@ def cross_fitted_scores(X, M, generated, device="cuda"):
             for k, arr in generated.items():
                 S[k][s, ite] = score(m, masked(arr[ite].astype(np.float32), Msrc[ite]), device)
     return S
+
+
+def save_scores(S: dict, path: str) -> None:
+    """scores.npz read by reproduce/tab_sensor_signature.py: one array "<arm>|<code>" per generated set."""
+    np.savez(path, **{f"{arm}|{code}": v for (arm, code), v in S.items()})

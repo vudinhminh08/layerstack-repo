@@ -31,8 +31,12 @@ class Arms:
         ps = sorted(glob.glob(pattern))
         return [p for p in ps if re.search(r"s\d+/[^/]+\.csv$", p)]
 
-    def runs_of(self, arm: str, combo: str, group: str | None = None):
-        return [stats.load_run(p, combo, detector=self.detector, group=group or arm) for p in self.paths(arm)]
+    def runs_of(self, arm: str, combo: str, group: str | None = None, expect: int | None = None):
+        """Runs of one arm on one combination; with expect, exactly that many detector runs are required."""
+        ps = self.paths(arm)
+        if expect is not None and len(ps) != expect:
+            raise ValueError(f"arm {arm}: {len(ps)} detector runs found, {expect} expected")
+        return [stats.load_run(p, combo, detector=self.detector, group=group or arm) for p in ps]
 
     def pooled(self, arms: list[str], combo: str):
         """Runs of several generator seeds; each seed is one bootstrap group."""

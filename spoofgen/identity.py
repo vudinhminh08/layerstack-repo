@@ -89,6 +89,11 @@ def run_flare(pairs: list[tuple[str, str, str, str]], work_dir: str, gpu: str = 
     work = Path(work_dir).resolve()
     qd, gd = work / "image" / "query", work / "image" / "gallery"
     qd.mkdir(parents=True, exist_ok=True); gd.mkdir(parents=True, exist_ok=True)
+    want = {d: {f"S{subj}F{int(fp):02d}_{dev}.png" for _, _, subj, fp in pairs} for d, dev in ((qd, "GEN"), (gd, "LIVE"))}
+    for d, names in want.items():
+        extra = sorted(set(os.listdir(d)) - names)
+        if extra:
+            raise ValueError(f"{d} holds {len(extra)} images outside this cohort (e.g. {extra[0]}); use an empty work directory")
     for q, g, subj, fp in pairs:
         for src, d, dev in ((q, qd, "GEN"), (g, gd, "LIVE")):
             t = d / f"S{subj}F{int(fp):02d}_{dev}.png"

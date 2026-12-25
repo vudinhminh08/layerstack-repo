@@ -8,7 +8,9 @@ validation subjects of Table S-tab:dp_hs (`spoofgen.pad.dp_hs.choose_validation`
 
 Writes <out>/<split>/LivDet2015_<sensor>/<image>.npz with B (4 x 512 x 512, float16) and support (bool),
 <out>/vocab.json, and <out>/spoof_cache_Training/<code>.npy (real training spoofs prepared like the live images, in
-[-1, 1], float16) with index.json. Undecodable files are skipped and listed in <out>/skipped.json.
+[-1, 1], float16) with index.json. Undecodable files are skipped and listed in <out>/skipped.json. <out>/build.json
+records the sensors and excluded subjects; an existing output built with other settings is refused, and the script
+fails if a B file of an excluded subject is present in the training split.
 """
 import argparse
 import glob
@@ -50,6 +52,11 @@ def main():
     ap.add_argument("--exclude-subjects", default="", help="comma-separated subjects left out of the training split")
     a = ap.parse_args()
     sensors = [s for s in a.sensors.split(",") if s]; excl = {s for s in a.exclude_subjects.split(",") if s}
+    manifest = {"sensors": sorted(sensors), "exclude_subjects": sorted(excl)}
+    mpath = f"{a.out}/build.json"
+    if os.path.exists(mpath) and json.load(open(mpath)) != manifest:
+        sys.exit(f"{a.out} was built with {json.load(open(mpath))}, not {manifest}: use a new output directory")
+    os.makedirs(a.out, exist_ok=True); json.dump(manifest, open(mpath, "w"))
     keep = lambda p, split: split != "Training" or os.path.basename(p).split("_")[0] not in excl  # noqa: E731
     jobs = []
     for split in ("Training", "Testing"):
@@ -60,6 +67,10 @@ def main():
                     jobs.append((p, f"{a.out}/{split}/LivDet2015_{sen}/{stem}.npz", PPI[sen]))
     with Pool(a.workers) as pl:
         res = pl.map(one_live, jobs, chunksize=8)
+    leaked = [f for sen in sensors for f in glob.glob(f"{a.out}/Training/LivDet2015_{sen}/*.npz")
+              if os.path.basename(f).split("_")[0] in excl]
+    if leaked:
+        sys.exit(f"{len(leaked)} training B files of excluded subjects present, e.g. {leaked[0]}")
     skipped = [s for s, r in res if r == "unreadable"]
     materials = sorted({f"{SENSORS[sen]}_{MATERIAL_NAMES[os.path.basename(d)]}" for sen in sensors
                         for split in ("Training", "Testing") for d in glob.glob(f"{a.livdet2015}/{split}/{sen}/Fake/*")})

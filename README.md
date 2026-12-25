@@ -52,4 +52,6 @@ per-image biometric data is included here.
 
 ## Licence and citation
 
-The licence and the citation will be added at publication.
+This copy is shared with reviewers on request, for reviewing and reproducing the results of the paper; it is not
+licensed for redistribution or other use. The licence and the citation will be added at publication. Third-party code
+is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

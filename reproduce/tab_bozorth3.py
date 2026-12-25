@@ -59,13 +59,13 @@ def real_tmr(X, m, fingers, n_imp=10, seed=20261204, live_queries=None):
         s = mm[:2]
         for _ in range(N_OTHER_ARMS * len(pools[s])):
             rng.choice(len(pools[s]), n_imp + 1, replace=False)
-        sts = [st for st in pools[s] if os.path.exists(f"{X}/{mm}_that_{st}.xyt") or os.path.exists(f"{X}/{mm}_real_{st}.xyt")]
+        sts = [st for st in pools[s] if os.path.exists(f"{X}/{mm}_real_{st}.xyt")]
         if mm == m:
             break
         for _ in sts:
             rng.choice(len(pools[s]), n_imp + 1, replace=False)
     s = m[:2]; pool = pools[s]; gen, imp = {}, []
-    name = "that" if os.path.exists(f"{X}/{m}_that_{sts[0]}.xyt") else "real"
+    name = "real"
     for st in sts:
         others = [pool[i] for i in rng.choice(len(pool), n_imp + 1, replace=False) if pool[i].split("_")[:2] != st.split("_")[:2]][:n_imp]
         sc = ID.bozorth(f"{X}/{m}_{name}_{st}.xyt", [f"{X}/g_{s}_{st}.xyt"] + [f"{X}/g_{s}_{k}.xyt" for k in others])

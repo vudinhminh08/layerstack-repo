@@ -14,10 +14,10 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--runs", default="runs"); ap.add_argument("--layout"); ap.add_argument("--out", default="results/tab_sfinge_model.json")
     a = ap.parse_args(); A = Arms(a.runs, a.layout); out = {"sfinge": {}, "model": {}}
-    g = lambda arm, c: [r for k in (1, 2, 3) for r in A.runs_of(f"sources/{arm}_g{k}", c, group=f"{arm}_g{k}")]  # noqa: E731
+    g = lambda arm, c: [r for k in (1, 2, 3) for r in A.runs_of(f"sources/{arm}_g{k}", c, group=f"{arm}_g{k}", expect=10)]  # noqa: E731
     for c in ALL11:
         ours, img, msk, mod = g("ours_sfinge", c), g("image_sfinge", c), g("imask_sfinge", c), g("ours_model", c)
-        fl = A.runs_of("sources/floor", c, group="floor"); liv = A.pooled(["ours_g1", "ours_g2", "ours_g3"], c)
+        fl = A.runs_of("sources/floor", c, group="floor", expect=10); liv = A.pooled(["ours_g1", "ours_g2", "ours_g3"], c)
         s = {"ours": stats.bootstrap_median(ours, seed=1), "image": stats.bootstrap_median(img, seed=1),
              "image_mask": stats.bootstrap_median(msk, seed=1), "ours_minus_image_mask": stats.bootstrap_diff(ours, msk, seed=3),
              "ours_minus_image": stats.bootstrap_diff(ours, img, seed=3), "livdet": stats.bootstrap_median(liv, seed=1)["median"]}

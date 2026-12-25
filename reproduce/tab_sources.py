@@ -24,8 +24,8 @@ if __name__ == "__main__":
     a = ap.parse_args(); A = Arms(a.runs, a.layout); out = {}
     arms = [f"ours_{s}" for s in SOURCES_OURS] + [f"imask_{s}" for s in SOURCES_IMASK]
     for c in ALL11:
-        runs = {x: [r for g in (1, 2, 3) for r in A.runs_of(f"sources/{x}_g{g}", c, group=f"{x}_g{g}")] for x in arms}
-        fl = A.runs_of("sources/floor", c, group="floor")
+        runs = {x: [r for g in (1, 2, 3) for r in A.runs_of(f"sources/{x}_g{g}", c, group=f"{x}_g{g}", expect=10)] for x in arms}
+        fl = A.runs_of("sources/floor", c, group="floor", expect=10)
         row = {x: float(np.median([stats.auc(r.live, r.spoof) for r in v])) for x, v in runs.items()}
         row["floor"] = float(np.median([stats.auc(r.live, r.spoof) for r in fl]))
         if a.intervals:

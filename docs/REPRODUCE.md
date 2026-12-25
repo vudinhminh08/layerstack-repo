@@ -1,6 +1,7 @@
 # Reproducing the tables
 
-Every script in `reproduce/` prints its table and writes `results/<name>.json`. PAD tables read the `predictions.csv`
+Every table script in `reproduce/` prints its table and writes `results/<name>.json` (`tab_extractor.py` only prints the
+settings read from the code). PAD tables read the `predictions.csv`
 of detector runs (`python -m spoofgen.pad.train ... --out runs/<arm>/s<k>`); a `--layout` JSON can point each arm to
 another location. Identity tables read FLARE score matrices (`spoofgen.identity.run_flare`, saved with `numpy.savez` as
 `mat`, `qn`, `gn`). Labels refer to the manuscript (no prefix) and the supplementary material (S-).
@@ -19,27 +20,40 @@ for s in $(seq 1 10); do
 python reproduce/tab_tstr_main_results.py --runs runs
 ```
 
-The retrained and released CycleGAN arms are rendered with `spoofgen.baselines.translate` on the same sources and
-trained the same way (`--arm abbas_retrained`, `--arm abbas_released`). The retrained models come from
-`scripts/train_cyclegan.py --code <code>` (one per material; `--live-list` takes the paper's live selection).
+The retrained and released CycleGAN arms are rendered on the same sources by `scripts/render_baseline.py --arm
+abbas_retrained --checkpoints runs/cyclegan/checkpoints` (or `--arm abbas_released --weights <JSON {code: G_A file}>`)
+and trained the same way. The retrained models come from `scripts/train_cyclegan.py --code <code> --live-list <file>`
+(one per material; the live list of the paper is part of the split lists available on request).
 
 ## Other workflows
 
 - **LivDet2013** (`spoofgen/pad/livdet2013.py`): `build_official(<root>, data/pad13_official)` and
   `build_resplit(data/pad13_official, data/pad13_resplit)`, then `write_floor(<dir>)`; `scripts/render_sets.py --pad <dir>`
-  renders the 1,000 sources (captures, encoded on the fly); detectors use `--live-sets cm13
+  renders the 1,000 sources (captures, encoded on the fly) and `scripts/render_baseline.py --pad <dir> --arm
+  abbas_retrained --checkpoints ...` translates them with the retrained baseline; detectors use `--live-sets cm13
   --codes cm_bodydouble,cm_ecoflex,cm_playdoh` (ceiling: `--arm real --codes cm13_bodydouble,cm13_latex,cm13_playdoh,cm13_woodglue`).
 - **Digital Persona and Hi Scan** (`spoofgen/pad/dp_hs.py`): `choose_validation` gives the two validation subjects;
   `scripts/build_b.py --sensors Digital_Persona --exclude-subjects <s1>,<s2>` (and `Hi_Scan`, read at 1000 ppi) builds the
-  B directory of each sensor; `build_sets` writes the image sets (training, validation and testing live sets, real
-  training spoofs without the validation subjects, disjoint TSTR sources and the floor). One detector pools the eight
+  B directory of each sensor; `python -m spoofgen.pad.dp_hs --livdet2015 <root> --b-dp <dir> --b-hs <dir> --out <pad>`
+  writes the image sets (training, validation and testing live sets, real training spoofs without the validation
+  subjects, disjoint TSTR sources and the floor) and `sources_dp.json`, `sources_hs.json`; each sensor's generator renders
+  its own sources: `scripts/render_sets.py --pad <pad> --sources <pad>/sources_dp.json --ckpt <dp generator> --arm
+  ours_g1` (and the same for hs). One detector pools the eight
   domains: `--live-sets dp,hs --codes dp_ecoflex,...,hs_woodglue`.
-- **Fidelity cells**: `scripts/fidelity_cells.py` (KID, FID, PRDC on Inception features) for every arm and code; our arm is
-  the median over the generator seeds. For S-tab:image_input the reference is the real *training* spoofs.
-- **Sensor classifier**: `spoofgen.sensor_classifier.cross_fitted_scores` writes the score arrays read by
+- **Other finger sources**: `scripts/source_sets.py fvc|sfinge|model` writes the source lists ([noise key, source] per
+  code); `scripts/render_sets.py --sources <file>` renders them (`--input-kind image_mask` with an image-input generator
+  for the image + mask arm). Arms are laid out as `sources/<arm>_<src>_g<k>` for `tab_sources.py` and
+  `tab_sfinge_model.py`, which require three generator seeds x ten detector runs.
+- **Fidelity cells**: `scripts/fidelity_cells.py` (KID, FID, PRDC on Inception features) for every arm and code, then
+  `scripts/fidelity_table_input.py` (our cell = median over the generator seeds; AUC from `tab_tstr_main_results.json`)
+  writes the cells of `tab_fidelity.py`. For S-tab:image_input the reference is the real *training* spoofs.
+- **Sensor classifier**: `scripts/sensor_scores.py` prepares the real FVC2004 DB1_A/DB2_A impressions, runs
+  `spoofgen.sensor_classifier.cross_fitted_scores` on the rendered sets and writes the `scores.npz` of
   `tab_sensor_signature.py`.
-- **Reader of B**: `spoofgen.reader.train` and `spoofgen.reader.evaluate` on the aligned inputs (`aligned_b`) give the TMR
-  per protocol; the corpus manifests and pair lists are inputs.
+- **Reader of B**: `spoofgen.reader.train` and `spoofgen.reader.evaluate` on the aligned inputs (`aligned_b`); the scores
+  of every system on every set (`<set>__<system>__seed<s>.npz`; BOZORTH3 and SourceAFIS 3.18.1 scores computed with
+  their official tools on the same pairs) are assembled by `scripts/representation_input.py` into the input of
+  `tab_representation_identity.py`, including the paired difference B - raw image.
 - **Figures**: `reproduce/figures.py tstr | fid_auc | coverage | identity`.
 
 ## Table map
@@ -69,7 +83,7 @@ trained the same way (`--arm abbas_retrained`, `--arm abbas_released`). The retr
 | S-tab:livdet_split | `tab_livdet_split.py` | LivDet2015 directories |
 | S-tab:representation_identity | `tab_representation_identity.py` | evaluation results of the reader of B (`spoofgen.reader`), the raw-image reader, BOZORTH3, SourceAFIS |
 | S-tab:extractor | `tab_extractor.py` | parameters read from `spoofgen/_ridge.py`, `_phase.py` |
-| S-tab:generative_comparison | — | literature comparison compiled from the cited papers (no computation) |
+| S-tab:generative_comparison | `tab_generative_comparison.py` | literature comparison compiled from the cited papers (no computation) |
 | fig:architecture_pipeline, fig:qualitative, S-fig:representation | `figures.py identity` | model-built identity k = 153, first generator seed; the pipeline diagram is drawn by hand |
 | Copying (Section IV-D, S-VII) | `copying_summary.py` | `spoofgen.copying` on the training-set spoofs |
 
@@ -79,11 +93,3 @@ trained the same way (`--arm abbas_retrained`, `--arm abbas_released`). The retr
 detector runs within each drawn seed, and test subjects (live and spoof subjects separately). The bootstrap seeds used by
 each script are those of the paper (medians and intervals: 1 for our arm, 2 for single-generator arms, 3 for
 differences; 5 for the APCER differences of LivDet2013; 11 for the source contrast).
-
-## Notes on the manuscript version
-
-- S-tab:resnet: the intervals printed by `tab_resnet.py` resample generator seeds as whole groups, as described in the
-  supplement. The intervals in the current manuscript version were computed with an earlier resampling routine; the
-  medians and every count stated in the text are the same.
-- S-tab:source_identity: the thresholds are those of the runs behind the published numbers (impostor pairs of the same
-  score matrix; see the script's docstring).

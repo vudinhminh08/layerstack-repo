@@ -1,7 +1,7 @@
 """Tables S-tab:fidelity_vs_utility and tab:fid28 (appendix), Figure S-fig:fid_auc: fidelity to the real testing spoofs
 versus PAD utility for 28 cells = 7 combinations x {ours, retrained baseline, released weights, floor}.
 
-Input cells JSON: list of {"m": code, "arm": ours|abbas_retrained|abbas_released|floor, "fid", "kid", "auc",
+Input cells JSON (scripts/fidelity_table_input.py): list of {"m": code, "arm": ours|abbas_retrained|abbas_released|floor, "fid", "kid", "auc",
 optionally "precision", "recall", "density", "coverage"}; ours = medians over the three generator seeds of FID and KID
 (`spoofgen.fidelity`), AUC = run medians of Table S-tab:tstr_main_results. Reported: the cells, pooled Spearman
 correlation of AUC with FID and with KID (ranks with ties averaged) and a 95 % interval from 2,000 resamples of the
@@ -54,10 +54,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--cells", required=True); ap.add_argument("--out", default="results/tab_fidelity.json")
     a = ap.parse_args()
-    rows = json.load(open(a.cells)); rows = rows["o"] if isinstance(rows, dict) else rows
-    alias = {"ta": "ours", "abbashh": "abbas_retrained", "abbaspub": "abbas_released", "live": "floor"}
-    for r in rows:
-        r["arm"] = alias.get(r["arm"], r["arm"])
+    rows = json.load(open(a.cells))                    # written by scripts/fidelity_table_input.py
     out = {"cells": rows, "pooled_28": summary(rows), "trained_14": summary([r for r in rows if r["arm"] in ("ours", "abbas_retrained")])}
     for k in ("pooled_28", "trained_14"):
         for c, v in out[k].items():
