@@ -56,9 +56,10 @@ def load_set(out_dir: str, name: str):
     return np.load(f"{out_dir}/{name}.npy", mmap_mode="r"), json.load(open(f"{out_dir}/{name}.json"))
 
 
-def _write_captures(out_dir, name, paths, workers=10):
+def _write_captures(out_dir, name, paths, workers=10, ppi: float = 500.0):
+    from functools import partial
     with Pool(workers) as pl:
-        arrs = pl.map(prepare_capture, paths)
+        arrs = pl.map(partial(prepare_capture, ppi=ppi), paths)
     keep = [(p, a) for p, a in zip(paths, arrs) if a is not None]
     write_set(out_dir, name, [a for _, a in keep], [p for p, _ in keep],
               skipped=[p for p, a in zip(paths, arrs) if a is None])
@@ -92,8 +93,10 @@ def quantize_8bit(x) -> np.ndarray:
     return (np.round((x + 1) * 127.5) / 127.5 - 1).astype(np.float16)
 
 
-def render_set(ckpt: str, sources: list[str], material: str, device: str = "cuda", input_dir: str | None = None):
-    """Spoofs of one domain rendered by one generator checkpoint, one per source, noise fixed by finger and material."""
+def render_set(ckpt: str, sources: list[str], material: str, device: str = "cuda", input_dir: str | None = None,
+               ppi: float = 500.0):
+    """Spoofs of one domain rendered by one generator checkpoint, one per source, noise fixed by finger and material.
+    A source is a B file (.npz) or a capture, which is then prepared and encoded (B values rounded to float16)."""
     import torch
     from ..generator import load_generator, noise_seed, render
     G, ck = load_generator(ckpt, device)
@@ -103,9 +106,13 @@ def render_set(ckpt: str, sources: list[str], material: str, device: str = "cuda
         stem = os.path.splitext(os.path.basename(npz))[0]
         if input_dir:                                     # one-channel input variants
             parts = npz.split("/")
-            x = np.load(f"{input_dir}/{parts[-3]}/{parts[-2]}/{stem}.npy").astype(np.float32)[None]
-        else:
+            x = np.load(f"{input_dir}/{parts[-3]}/{parts[-2]}/{stem}.npy").astype(np.float32)
+            x = x[None] if x.ndim == 2 else x
+        elif npz.endswith(".npz"):
             x = np.load(npz)["B"].astype(np.float32)
+        else:
+            from ..sources import encode_capture
+            x = encode_capture(npz, "b", ppi)
         t = torch.from_numpy(np.ascontiguousarray(x))[None].to(device)
         o = render(G, t, torch.tensor([mid], device=device), [noise_seed(stem, material)])
         out.append(o[0, 0].cpu().numpy().astype(np.float16))

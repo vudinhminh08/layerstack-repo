@@ -11,7 +11,8 @@ fingers of NIST SD301 and SD302 disjoint from every test set, 12,000 steps, batc
 translation up to +-8 px; the checkpoint with the highest TMR at FMR 1 % on a validation split is kept. Three reader
 seeds. The raw-image system uses the same architecture on the aligned image.
 
-The corpus manifests (subjects, splits, pairs of SD301, SD302, FVC and N2N) and the pose estimates are inputs.
+The corpus manifests (subjects, splits, pairs of SD301, SD302, FVC and N2N) and the pose estimates are inputs; `evaluate`
+returns TMR at FMR 1 %, 0.1 % and 0.01 % per set, which reproduce/tab_representation_identity.py collects.
 """
 from __future__ import annotations
 
@@ -147,3 +148,22 @@ def train(X, y, Xv, val_pairs, ch, out, seed=0, steps=12000, batch=64, lr=1e-3, 
                 best = tmr
                 torch.save(dict(model=net.state_dict(), channels=list(ch), seed=seed, step=step, tmr_val=tmr), out)
     return best
+
+
+def tmr_at(scores, genuine, fmrs=(0.01, 0.001, 0.0001)) -> dict:
+    """TMR at each FMR with the threshold chosen on the impostor scores of the same set."""
+    sc = np.asarray(scores, float); g = np.asarray(genuine, bool)
+    return {str(f): float(np.mean(sc[g] >= threshold_at_fmr(sc[~g], f))) for f in fmrs}
+
+
+def evaluate(net, arrays: dict, pairs: dict, ch, device="cuda") -> dict:
+    """arrays: {set: (n, C, 256, 256) aligned inputs}; pairs: {set: list of (probe index, gallery index, genuine)}.
+    Returns {set: {fmr: TMR}} for one reader seed; the table averages three seeds (pooled FVC: all pairs of the seven
+    real-sensor subsets together)."""
+    out = {}
+    for name, X in arrays.items():
+        D, M = descriptors(net, X, ch, device)
+        S = masked_cosine(D, M, D, M)
+        p = pairs[name]
+        out[name] = tmr_at([S[i, j] for i, j, _ in p], [g for _, _, g in p])
+    return out

@@ -28,7 +28,7 @@ import numpy as np
 
 CLASSES = {"arch": 0.037, "tented_arch": 0.029, "left_loop": 0.338, "right_loop": 0.317, "whorl": 0.279}
 SHAPE = (512, 512)
-NOISE = {"blur": 0.9, "c_lo": 1.0, "blob": 25.0, "sd": 0.4, "kho": 0.3, "sigma_mo": 1.6}
+NOISE = {"blur": 0.9, "contrast_floor": 1.0, "dry_patches": 25.0, "noise_sigma": 0.4, "dry_wet_threshold": 0.3, "blur_sigma": 1.6}
 
 
 def draw_class(rng):
@@ -118,20 +118,22 @@ def _minmax3(I, f):
 
 def ridge_noise(x, m, rng, t=NOISE):
     """Noise at the level of the ridge pattern: dry/wet regions (3 x 3 erosion/dilation where a smooth field exceeds
-    +-t["kho"]), local blur (weight t["blur"], sigma t["sigma_mo"]), region-wise contrast with floor t["c_lo"],
-    t["blob"] dry patches per 10^4 px of finger region, additive Gaussian noise with sigma t["sd"]."""
+    +-t["dry_wet_threshold"]), local blur (weight t["blur"], sigma t["blur_sigma"]), region-wise contrast with floor
+    t["contrast_floor"], t["dry_patches"] dry patches per 10^4 px of finger region, additive Gaussian noise with sigma
+    t["noise_sigma"]."""
     sh = x.shape; m = np.asarray(m, bool); I = np.where(m, 2 * np.asarray(x, np.float64) - 1, 0.0)
-    h = t.get("hat", None); F1, F2, F3 = (_smooth_noise(rng, sh, s) for s in ((h, h, h) if h else (40.0, 40.0, 25.0)))
-    I = np.where(F3 > t["kho"], _minmax3(I, np.minimum), np.where(F3 < -t["kho"], _minmax3(I, np.maximum), I))
-    w = np.clip(t["blur"] * (1 + F1), 0, 1); I = (1 - w) * I + w * _blur(I, t.get("sigma_mo", 1.6))
-    I = I * np.clip(t["c_lo"] + (1 - t["c_lo"]) * (0.5 + 0.5 * F2), 0, 1)
-    ys, xs = np.where(m); n = int(t["blob"] * m.sum() / 1e4)
+    F1, F2, F3 = (_smooth_noise(rng, sh, s) for s in (40.0, 40.0, 25.0))
+    k = t["dry_wet_threshold"]
+    I = np.where(F3 > k, _minmax3(I, np.minimum), np.where(F3 < -k, _minmax3(I, np.maximum), I))
+    w = np.clip(t["blur"] * (1 + F1), 0, 1); I = (1 - w) * I + w * _blur(I, t["blur_sigma"])
+    I = I * np.clip(t["contrast_floor"] + (1 - t["contrast_floor"]) * (0.5 + 0.5 * F2), 0, 1)
+    ys, xs = np.where(m); n = int(t["dry_patches"] * m.sum() / 1e4)
     if n:
         yy, xx = np.mgrid[0:sh[0], 0:sh[1]]
         for i in rng.choice(len(ys), n, replace=False):
             r = rng.uniform(2, 5); y0, x0 = ys[i], xs[i]; sl = (slice(max(0, y0 - 6), y0 + 7), slice(max(0, x0 - 6), x0 + 7))
             d = (yy[sl] - y0) ** 2 + (xx[sl] - x0) ** 2 <= r * r; I[sl][d] = -np.abs(I[sl][d]).mean() if d.any() else 0
-    I = I + rng.normal(0, t["sd"], sh)
+    I = I + rng.normal(0, t["noise_sigma"], sh)
     return (np.clip(0.5 + 0.5 * I, 0, 1) * m).astype(np.float32)
 
 

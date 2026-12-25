@@ -1,12 +1,13 @@
 """Table S-tab:source_identity: FLARE TMR (%) of spoofs rendered (generator seed 1) from FVC2004 fingers of three sensors.
 
 For each FVC2004 dataset (DB1_A, DB2_A optical; DB3_A thermal sweeping, encoded at its native 512 ppi), the spoof
-rendered from impression i of each of the 100 fingers is matched against impression j of the same finger; the
-threshold at FMR 1 % / 0.1 % is set from the impostor (different-finger) pairs of the same score matrix. The live
-reference matches impression i against impression j. Reported: (i, j) = (1, 2) at FMR 1 % / 0.1 %, and the mean over
+rendered from impression i of each of the 100 fingers is matched against impression j of the same finger. As in the
+runs behind the published numbers, the threshold at FMR 1 % / 0.1 % is set from the 9,900 different-finger pairs of the
+same score matrix: for the live reference these are live-to-live impostor pairs, for a material code they are pairs of
+a spoof and the live capture of another finger. The live reference matches impression i against impression j. Reported: (i, j) = (1, 2) at FMR 1 % / 0.1 %, and the mean over
 the eight pairs (i, i mod 8 + 1), i = 1..8, at FMR 0.1 %.
 
-Inputs: score matrices scores/<db>_<i>_<j>/<arm>/diem.npz (arm = live or a material code; numpy npz with mat, qn, gn).
+Inputs: score matrices scores/<db>_<i>_<j>/<arm>/scores.npz (arm = live or a material code; numpy npz with mat, qn, gn).
 """
 import argparse
 import json
@@ -35,7 +36,7 @@ if __name__ == "__main__":
     for arm in ARMS:
         out[arm] = {}
         for db in DBS:
-            p = lambda i, j: f"{a.scores}/{db}_{i}_{j}/{arm}/diem.npz"  # noqa: E731
+            p = lambda i, j: f"{a.scores}/{db}_{i}_{j}/{arm}/scores.npz"  # noqa: E731
             out[arm][db] = {"1>2": {str(f): tmr(p(1, 2), f) for f in ID.FMRS},
                             "mean8_0.001": float(np.mean([tmr(p(i, i % 8 + 1), 0.001) for i in range(1, 9)]))}
         r = out[arm]

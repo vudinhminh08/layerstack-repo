@@ -26,7 +26,7 @@ every result.
 - Image-input variant and binary-map input: `--input-dir <dir>` with one array per training live image
   (`spoofgen.sources.generator_input("image" | "binary", ...)`); the structural loss still uses the ridge image decoded
   from B. The image + mask arm renders the masked image with the image-input generators (no separate training).
-- Digital Persona and Hi Scan: one generator per sensor on its own B directory (the four training materials of the
+- Digital Persona and Hi Scan: one generator per sensor on its own B directory (`scripts/build_b.py --sensors Digital_Persona --exclude-subjects ...`; the four training materials of the
   sensor, two validation subjects held out), same recipe and seeds.
 
 ## Rendering

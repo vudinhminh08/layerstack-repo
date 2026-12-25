@@ -1,11 +1,15 @@
 """Train one detector of the TSTR protocol and score the LivDet2015 testing sets.
 
-  python -m spoofgen.pad.train --data <pad dir> --arm ours_g1 --quantize --seed 1 --out runs/ours_g1/s1   (synthetic)
-  python -m spoofgen.pad.train --data <pad dir> --arm real --seed 1 --out runs/ceiling/s1                  (ceiling)
-  python -m spoofgen.pad.train --data <pad dir> --arm live --seed 1 --out runs/floor/s1                    (floor)
+  python -m spoofgen.pad.train --data <pad dir> --arm ours_g1 --seed 1 --out runs/ours_g1/s1        (synthetic)
+  python -m spoofgen.pad.train --data <pad dir> --arm real --seed 1 --out runs/ceiling/s1          (ceiling)
+  python -m spoofgen.pad.train --data <pad dir> --arm live --seed 1 --out runs/floor/s1            (floor)
+  python -m spoofgen.pad.train --data <pad dir> --arm real --real-fraction 0.1 --seed 1 ...        (10 % real spoofs)
+  python -m spoofgen.pad.train --data <pad dir> --arm ours_g1 --with-real --real-fraction 0.1 ...  (10 % real + ours)
 
 Spoof class: the synthetic sets `synth_<arm>_<code>` of the seven training domains (or `real_Training_<code>` for
---arm real). Bona fide class: the training live sets of both sensors. Each step builds a balanced batch of 64: each
+--arm real). With --with-real, the spoof class has fourteen sources: the (fixed subsets of the) real training spoofs of
+the seven domains first, then the seven synthetic sets; a source is drawn uniformly and then an image. Synthetic images
+are quantized to 8 bits. Bona fide class: the training live sets of both sensors. Each step builds a balanced batch of 64: each
 bona fide sample draws a sensor uniformly and then an image; each spoof sample draws a domain uniformly and then an
 image. Augmentation: horizontal flip (p = 0.5), rotation up to +-20 degrees and shear up to +-0.2 degrees on the
 512 x 512 frame, which is then resized to 224 x 224 (testing: resizing only). Adam (lr 1e-4, weight decay 4e-4),
@@ -85,7 +89,7 @@ def score(C, data_dir: str, device, out: str) -> list:
             with torch.no_grad():
                 lg = C(to_detector_input(torch.from_numpy(np.asarray(arr[s:s + 64], np.float32))[:, None].to(device)))[:, 0]
             for i, (p, l) in enumerate(zip(torch.sigmoid(lg).cpu().numpy(), lg.cpu().numpy())):
-                rows.append((sensor, material, int(material != "live"), meta["subjects"][s + i],
+                rows.append((sensor, material, int(material not in ("live", "val_live")), meta["subjects"][s + i],
                              os.path.basename(meta["sources"][s + i]), float(p), float(l)))
     with open(f"{out}/predictions.csv", "w", newline="") as fh:
         w = csv.writer(fh)
@@ -100,8 +104,10 @@ def make_parser():
     ap.add_argument("--arm", required=True, help="synthetic arm name, 'real' (ceiling) or 'live' (floor)")
     ap.add_argument("--codes", default=",".join(TRAIN_CODES), help="training domains of the spoof class")
     ap.add_argument("--live-sets", default="gb,cm", help="sensor tags of the bona fide sets live_Training_<tag>")
-    ap.add_argument("--quantize", action="store_true", help="quantize synthetic images to 8 bits")
+    ap.add_argument("--no-quantize", dest="quantize", action="store_false",
+                    help="do not quantize synthetic images to 8 bits (every synthetic arm of the paper is quantized)")
     ap.add_argument("--real-fraction", type=float, default=1.0, help="scarce real spoofs: fraction kept per domain")
+    ap.add_argument("--with-real", action="store_true", help="add the real training spoofs (after --real-fraction) to a synthetic arm")
     ap.add_argument("--subset-seed", type=int, default=0)
     ap.add_argument("--backbone", default="mosfpad", choices=["mosfpad", "resnet50"])
     ap.add_argument("--seed", type=int, default=1)
@@ -124,16 +130,18 @@ def main(argv=None) -> None:
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     live = [P.load_set(a.data, f"live_Training_{s}") for s in a.live_sets.split(",") if s]
     codes = [c for c in a.codes.split(",") if c]
+    sources = ([("real", m) for m in codes] if a.arm == "real" or a.with_real else []) + \
+              ([("synth", m) for m in codes] if a.arm != "real" else [])
     spoof, quant, idx = [], [], []
-    for m in codes:
-        if a.arm == "real":
+    for kind, m in sources:
+        if kind == "real":
             name = f"real_Training_{m}" if os.path.exists(f"{a.data}/real_Training_{m}.npy") else f"spoof_Training_{m}"
             arr, _ = P.load_set(a.data, name)
             ix = real_subset(len(arr), a.real_fraction, a.subset_seed, m)
         else:
             arr, _ = P.load_set(a.data, f"synth_{a.arm}_{m}")
             ix = np.arange(len(arr))
-        spoof.append(arr); quant.append(a.arm != "real" and a.quantize); idx.append(ix)
+        spoof.append(arr); quant.append(kind == "synth" and a.quantize); idx.append(ix)
     C = build_detector(a.backbone, pretrained=True).to(dev)
     opt = torch.optim.Adam(C.parameters(), a.lr, weight_decay=a.wd)
     g = torch.Generator().manual_seed(a.seed)

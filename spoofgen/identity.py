@@ -92,6 +92,8 @@ def run_flare(pairs: list[tuple[str, str, str, str]], work_dir: str, gpu: str = 
     for q, g, subj, fp in pairs:
         for src, d, dev in ((q, qd, "GEN"), (g, gd, "LIVE")):
             t = d / f"S{subj}F{int(fp):02d}_{dev}.png"
+            if t.is_symlink() and Path(os.readlink(t)) != Path(src).resolve():
+                raise ValueError(f"{work} already links {t.name} to another image; use an empty work directory")
             if not t.is_symlink():
                 os.symlink(Path(src).resolve(), t)
     py = sys.executable

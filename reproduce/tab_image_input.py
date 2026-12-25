@@ -3,7 +3,7 @@ impression), a dataset not used to train either generator; means over three gene
 
 TMR: FLARE TMR at FMR 0.1 % of the spoof rendered from impression 1 against impression 2 of the same finger, with the
 threshold from the impostor pairs of the same score matrix (as in Table S-tab:source_identity). FID: against the real
-LivDet2015 testing spoofs of the target material (`spoofgen.fidelity.fid`).
+LivDet2015 training spoofs of the target material (`spoofgen.fidelity.fid`; 200 samples per arm).
 Inputs: --layout JSON mapping "<arm>|<code>" to diem.npz (arms ours_g1..3, image_g1..3); --fid JSON {"<arm>|<code>": fid}.
 """
 import argparse
@@ -34,7 +34,10 @@ if __name__ == "__main__":
         r = {}
         for arm in a.arms.split(","):
             keys = [f"{arm}_g{k}|{c}" for k in (1, 2, 3)]
-            per = [tmr(lay[k]) for k in keys if k in lay]
+            missing = [k for k in keys if k not in lay]
+            if missing:
+                raise SystemExit(f"missing score matrices: {missing}")
+            per = [tmr(lay[k]) for k in keys]
             r[f"tmr_{arm}"] = {"mean": float(np.mean(per)), "per_seed": per}
             if fid:
                 r[f"fid_{arm}"] = float(np.mean([fid[k] for k in keys]))

@@ -9,7 +9,7 @@ OURS = ["ours_g1", "ours_g2", "ours_g3"]
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--runs", default="runs/resnet50"); ap.add_argument("--layout"); ap.add_argument("--out", default="results/tab_resnet.json")
+    ap.add_argument("--runs", default="runs"); ap.add_argument("--layout"); ap.add_argument("--out", default="results/tab_resnet.json")
     a = ap.parse_args(); A = Arms(a.runs, a.layout, detector="resnet50"); out = {}
     for c in ALL11:
         g = lambda arm: A.runs_of(f"resnet50/{arm}", c, group=arm)  # noqa: E731

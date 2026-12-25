@@ -8,7 +8,7 @@
   distance divided by sqrt(H W).) Computed in float64.
 - Authenticity of Alaa et al. (ICML 2022) on VGG16 fc2 features, with the source live training images as the real set:
   `compute_alpha_precision` reproduced from vanderschaarlab/evaluating-generative-models (metrics/evaluation.py,
-  BSD-3-Clause, Alaa and van Breugel), of which only the authenticity output is used.
+  MIT License, see THIRD_PARTY_NOTICES.md), of which only the authenticity output is used.
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def memorization(generated, reference, chunk: int = 64) -> dict:
     return {"d1": d1, "d2": d2, "nn1": nn1, "copy": (d1 / d2) < 1 / 3}
 
 
-# --- reproduced from vanderschaarlab/evaluating-generative-models/metrics/evaluation.py (BSD-3-Clause) ---
+# --- reproduced from vanderschaarlab/evaluating-generative-models/metrics/evaluation.py (MIT License) ---
 def compute_alpha_precision(real_data, synthetic_data, emb_center):
     import torch
     from sklearn.neighbors import NearestNeighbors

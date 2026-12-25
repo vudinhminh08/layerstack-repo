@@ -34,7 +34,11 @@ if __name__ == "__main__":
         out["cyclegan_params_per_material"] = sum(p.numel() for p in g.parameters())
     rec = json.load(open(a.receipts))
     out["abbas_hours"] = {k: v["wall_seconds"] / 3600 for k, v in rec.items()}
+    out["abbas_runs"] = {k: {"hours": v["wall_seconds"] / 3600, "gpu": v.get("gpu"), "shared": v.get("shared")} for k, v in rec.items()}
     out["abbas_total_hours"] = sum(out["abbas_hours"].values())
-    print(json.dumps({k: (round(v, 2) if isinstance(v, float) else v) for k, v in out.items() if not isinstance(v, dict)}),
-          {k: round(v, 2) for k, v in out["abbas_hours"].items()}, {os.path.basename(os.path.dirname(k)): round(v, 2) for k, v in out["ours_hours"].items()})
+    print(json.dumps({k: (round(v, 2) if isinstance(v, float) else v) for k, v in out.items() if not isinstance(v, dict)}))
+    for k, v in out["abbas_runs"].items():
+        print(f"  {k:14s} {v['hours']:6.2f} h  {v['gpu']}  shared {v['shared']}")
+    for k, v in out["ours_hours"].items():
+        print(f"  ours {os.path.basename(os.path.dirname(k))}: {v:.2f} h")
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True); json.dump(out, open(a.out, "w"), indent=1)

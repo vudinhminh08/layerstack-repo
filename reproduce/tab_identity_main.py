@@ -11,7 +11,12 @@ over the three generator seeds. On the cast fingers (fingers with a real spoof),
 over the seeds is compared with the real spoof's acceptance; the paired difference has a 95 % interval from 2,000
 bootstrap resamples of subjects.
 
-  python reproduce/tab_identity_main.py [--scores scores] [--layout layout.json] [--out results/tab_identity_main.json]
+With --other <prefix> (e.g. binary, for the binary-map generators other_g1..3 scored like ours), the script also reports
+that arm's TMR and the paired difference ours - other over all testing fingers (per-finger acceptance averaged over the
+seeds; 95 % interval from 2,000 subject resamples), as in Section IV-C. Fingers without a real spoof ("uncast") are
+counted and their TMR reported.
+
+  python reproduce/tab_identity_main.py [--scores scores] [--layout layout.json] [--other binary] [--out ...]
 """
 import argparse
 import json
@@ -32,11 +37,12 @@ def load(path):
     return ID.split_scores(z["mat"], z["qn"].tolist(), z["gn"].tolist())
 
 
-def table(path_of) -> dict:
+def table(path_of, other=None) -> dict:
     out = {}
+    others = [f"{other}_g{k}" for k in (1, 2, 3)] if other else []
     for m in MATS:
         _, imp_live = load(path_of("live", m[:2]))
-        gen = {a: load(path_of(a, m))[0] for a in OURS + ["real"]}
+        gen = {a: load(path_of(a, m))[0] for a in OURS + ["real"] + others}
         row = {"n": len(gen[OURS[0]])}
         for f in ID.FMRS:
             t = ID.threshold_at_fmr(imp_live, f)
@@ -49,6 +55,13 @@ def table(path_of) -> dict:
             ours = np.mean([[gen[a][k] >= t for k in ks] for a in OURS], 0); real = np.array([gen["real"][k] >= t for k in ks], float)
             row[f"cast_{f}"] = {"n_cast": len(ks), "ours": float(ours.mean()), "real": float(real.mean()),
                                 "ours_minus_real": ID.paired_difference(ours, real, own)}
+            allk = sorted(gen[OURS[0]]); unc = [k for k in allk if k not in gen["real"]]
+            acc = {k: np.mean([gen[a][k] >= t for a in OURS]) for k in allk}
+            row[f"uncast_{f}"] = {"n_uncast": len(unc), "ours": float(np.mean([acc[k] for k in unc])) if unc else None}
+            if others:
+                ow = [ID.subject_of_key(k) for k in allk]
+                oth = np.mean([[gen[a][k] >= t for k in allk] for a in others], 0)
+                row[f"{other}_{f}"] = {"tmr": float(oth.mean()), "ours_minus_other": ID.paired_difference([acc[k] for k in allk], oth, ow)}
         out[m] = row
         c = row["cast_0.001"]
         print(f"{m:14s} n {row['n']:3d} TMR {100 * row['tmr_0.01']['mean']:5.1f} / {100 * row['tmr_0.001']['mean']:5.1f} | "
@@ -59,9 +72,10 @@ def table(path_of) -> dict:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--scores", default="scores"); ap.add_argument("--layout"); ap.add_argument("--out", default="results/tab_identity_main.json")
+    ap.add_argument("--scores", default="scores"); ap.add_argument("--layout"); ap.add_argument("--other", default="")
+    ap.add_argument("--out", default="results/tab_identity_main.json")
     a = ap.parse_args()
     lay = json.load(open(a.layout)) if a.layout else {}
     path_of = lambda arm, key: lay.get(f"{arm}|{key}", f"{a.scores}/{arm}/{key}.npz")  # noqa: E731
-    res = table(path_of)
+    res = table(path_of, a.other or None)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True); json.dump(res, open(a.out, "w"), indent=1)

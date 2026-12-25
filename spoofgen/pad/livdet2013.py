@@ -8,8 +8,12 @@ without replacement from its training live images (default_rng(20261117) on the 
 assigned in drawing order, round robin, to the three CrossMatch codes (334/333/333). The bona fide class is the
 training live set of the split; the ceiling uses its real training spoofs.
 
-Set names (see `spoofgen.pad.data`): live_<side>_cm13, spoof_<side>_cm13_<material>, real_Training_cm13_<material>,
-synth_<arm>_<code>.
+Set names (see `spoofgen.pad.data`): live_<side>_cm13, spoof_<side>_cm13_<material> (the ceiling reads
+spoof_Training_cm13_<material>), synth_<arm>_<code>. Workflow per split directory:
+  build_official / build_resplit -> write_floor -> scripts/render_sets.py --pad <dir> --ckpt ... --arm ours_g1 (the sources
+  are captures, encoded on the fly) -> python -m spoofgen.pad.train --data <dir> --live-sets cm13
+  --codes cm_bodydouble,cm_ecoflex,cm_playdoh --arm ours_g1 (ceiling: --arm real --codes cm13_bodydouble,cm13_latex,
+  cm13_playdoh,cm13_woodglue).
 """
 from __future__ import annotations
 
@@ -79,3 +83,12 @@ def build_resplit(official_dir: str, out_dir: str) -> dict:
     json.dump(src, open(f"{out_dir}/sources.json", "w"), indent=1)
     json.dump(sorted(test), open(f"{out_dir}/test_subjects.json", "w"))
     return src
+
+
+def write_floor(out_dir: str) -> None:
+    """Floor sets synth_live_<code>: the prepared training live images selected as sources, labelled as spoofs."""
+    src = json.load(open(f"{out_dir}/sources.json"))
+    arr, meta = P.load_set(out_dir, "live_Training_cm13")
+    pos = {p: i for i, p in enumerate(meta["sources"])}
+    for code, paths in src.items():
+        P.write_set(out_dir, f"synth_live_{code}", [np.asarray(arr[pos[p]]) for p in paths], paths)

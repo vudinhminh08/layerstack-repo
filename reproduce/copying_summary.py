@@ -11,17 +11,14 @@ import json
 import numpy as np
 
 CODES = ["gb_latex", "gb_ecoflex", "gb_gelatin", "gb_woodglue", "cm_bodydouble", "cm_ecoflex", "cm_playdoh"]
-ALIAS = {"b20": "ours_g1", "b20g2": "ours_g2", "b20g3": "ours_g3", "abbashh": "abbas_retrained"}
-KEYS = {"copy_rate": "ty_le_ghi_nho", "mean_ratio": "ti_so_tb", "authenticity": "authenticity_chinh_thuc"}
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__); ap.add_argument("--results", required=True)
     ap.add_argument("--out", default="results/copying_summary.json")
     a = ap.parse_args(); raw = json.load(open(a.results)); out = {}
     for c in CODES:
-        arms = raw[c].get("nhanh", raw[c])
-        arms = {ALIAS.get(k, k): v for k, v in arms.items()}
-        get = lambda arm, k: arms[arm][k] if k in arms[arm] else arms[arm][KEYS[k]]  # noqa: E731
+        arms = raw[c]
+        get = lambda arm, k: arms[arm][k]  # noqa: E731
         ours = ["ours_g1", "ours_g2", "ours_g3"]
         out[c] = {"ours_copy_rate": [get(x, "copy_rate") for x in ours], "ours_mean_ratio": float(np.mean([get(x, "mean_ratio") for x in ours])),
                   "ours_authenticity": float(np.mean([get(x, "authenticity") for x in ours])),
@@ -30,4 +27,5 @@ if __name__ == "__main__":
         r = out[c]
         print(f"{c:14s} ours copies {max(r['ours_copy_rate']):.3f} ratio {r['ours_mean_ratio']:.2f} auth {r['ours_authenticity']:.2f} | "
               f"baseline copies {100 * r['abbas_copy_rate']:.1f} % ratio {r['abbas_mean_ratio']:.2f} auth {r['abbas_authenticity']:.2f}")
-    json.dump(out, open(a.out, "w"), indent=1)
+    import os
+    os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True); json.dump(out, open(a.out, "w"), indent=1)

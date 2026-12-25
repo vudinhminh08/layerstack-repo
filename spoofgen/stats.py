@@ -60,8 +60,7 @@ def gap_closure(value: float, floor: float, ceiling: float) -> float:
     return 100.0 * (value - floor) / (ceiling - floor)
 
 
-_COLS = {"sensor": ("sensor", "cam_bien"), "material": ("material", "vat_lieu"), "subject": ("subject", "nguoi"),
-         "image": ("image", "anh"), "p_spoof": ("p_spoof",)}
+_COLS = {"sensor": ("sensor",), "material": ("material",), "subject": ("subject",), "image": ("image",), "p_spoof": ("p_spoof",)}
 
 
 def _col(row, key):

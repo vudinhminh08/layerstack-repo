@@ -23,9 +23,9 @@ def apcer_validation(paths, combo, bpcer):
     for p in paths:
         val, live, sp = [], [], []
         for r in csv.DictReader(open(p)):
-            if r.get("sensor", r.get("cam_bien")) != s:
+            if r["sensor"] != s:
                 continue
-            m = r.get("material", r.get("vat_lieu"))
+            m = r["material"]
             (val if m == "val_live" else live if m == "live" else sp if m == combo else []).append(float(r["p_spoof"]))
         o = np.sort(np.asarray(val))[::-1]; t = o[min(int(np.floor(bpcer * len(o))), len(o) - 1)]
         res.append((100 * float(np.mean(np.asarray(sp) <= t)), 100 * float(np.mean(np.asarray(live) > t))))

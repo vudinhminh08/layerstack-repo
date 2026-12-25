@@ -3,7 +3,7 @@ on the training fingers, by generator checkpoint (2,500 to 30,000 steps), mean o
 
 Protocol: each training finger's spoof (rendered from one capture) is matched against another live capture of the same
 finger; the threshold at FMR 0.1 % is set from the impostor (different-finger) pairs of the same score matrix.
-Inputs: scores/<seed>_<step>/diem.npz (numpy npz with mat, qn, gn), seed in g1, g2, g3 (layout JSON may map
+Inputs: scores/<seed>_<step>/scores.npz (numpy npz with mat, qn, gn), seed in g1, g2, g3 (layout JSON may map
 "<seed>_<step>" to a path).
 """
 import argparse
@@ -27,7 +27,7 @@ if __name__ == "__main__":
     for s in SEEDS:
         out["per_seed"][s] = {}
         for k in STEPS:
-            z = np.load(lay.get(f"{s}_{k}", f"{a.scores}/{s}_{k}/diem.npz"))
+            z = np.load(lay.get(f"{s}_{k}", f"{a.scores}/{s}_{k}/scores.npz"))
             gen, imp = ID.split_scores(z["mat"], z["qn"].tolist(), z["gn"].tolist()); t = ID.threshold_at_fmr(imp, 0.001)
             out["per_seed"][s][k] = 100 * float(np.mean([v >= t for v in gen.values()]))
     for k in STEPS:

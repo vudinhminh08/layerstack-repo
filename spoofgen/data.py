@@ -1,6 +1,6 @@
 """Training data for G: B of the training live images and pools of real training spoofs per combination.
 
-Layout of a B directory (written by scripts/build_b.py and scripts/build_spoof_pool.py):
+Layout of a B directory (written by scripts/build_b.py):
   <b_dir>/vocab.json                              {"materials": [...]}
   <b_dir>/Training/<sensor>/<image>.npz           B (4 x 512 x 512, float16), support (bool)
   <b_dir>/spoof_cache_Training/index.json         materials present
@@ -30,9 +30,12 @@ def load_vocab(b_dir: str) -> list[str]:
     return sorted(json.load(open(f"{b_dir}/vocab.json"))["materials"])
 
 
+SENSOR_TAGS = {"GreenBit": "gb", "CrossMatch": "cm", "Digital_Persona": "dp", "Hi_Scan": "hs"}
+
+
 def sensor_of(path: str) -> str | None:
-    """'gb' or 'cm' from the sensor directory (LivDet2015_GreenBit / LivDet2015_CrossMatch)."""
-    return "gb" if "GreenBit" in path else ("cm" if "CrossMatch" in path else None)
+    """Sensor tag from the sensor directory (LivDet2015_<sensor>)."""
+    return next((t for name, t in SENSOR_TAGS.items() if f"LivDet2015_{name}" in path), None)
 
 
 def same_sensor_codes(path: str, materials: list[str]) -> list[str]:
@@ -80,7 +83,8 @@ class LiveBDataset(Dataset):
         ridge = ridge_image(B).astype(np.float32)[None] * 2.0 - 1.0
         if self.input_dir:
             parts = self.files[i].split("/")
-            x = np.load(f"{self.input_dir}/{parts[-3]}/{parts[-2]}/{parts[-1][:-4]}.npy").astype(np.float32)[None]
+            x = np.load(f"{self.input_dir}/{parts[-3]}/{parts[-2]}/{parts[-1][:-4]}.npy").astype(np.float32)
+            x = x[None] if x.ndim == 2 else x                     # one channel stored as (H, W) or (1, H, W)
         else:
             x = B
         mat = random.choice(same_sensor_codes(self.files[i], self.materials))
