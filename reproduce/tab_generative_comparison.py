@@ -3,7 +3,6 @@ the cited papers (no computation; citation keys of the manuscript's bibliography
 """
 import json
 import os
-import sys
 
 HEADER = ['Method', 'Sample type', 'Model architecture', 'Identity preservation', 'Multi-material strategy', 'Conditioning input', 'TSTR PAD evaluation']
 ROWS = [
@@ -21,7 +20,9 @@ ROWS = [
 ]
 
 if __name__ == "__main__":
-    out = sys.argv[1] if len(sys.argv) > 1 else "results/tab_generative_comparison.json"
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--out", default="results/tab_generative_comparison.json"); out = ap.parse_args().out
     for r in ROWS:
         print(" | ".join(r))
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)

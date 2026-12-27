@@ -90,6 +90,13 @@ and trained the same way. The retrained models come from `scripts/train_cyclegan
 | fig:architecture_pipeline, fig:qualitative, S-fig:representation | `figures.py identity` | model-built identity k = 153, first generator seed; the pipeline diagram is drawn by hand |
 | Copying (Section IV-D, S-VII) | `copying_summary.py` | `spoofgen.copying` on the training-set spoofs |
 
+## Summary results
+
+`results/<script name>.json` holds the output of each table script for the paper (`tab_identity_main_binary.json`: the
+binary-map comparison, `tab_identity_main.py --other binary`). The lists of per-run values (`"runs"`) are removed; they
+are part of the per-run results available on request. `tab_extractor.py` writes no file, and `tab_cost.py` needs the
+timing receipts of the training runs, which are not included.
+
 ## Statistics
 
 `spoofgen/stats.py` implements the intervals of every PAD table: 2,000 resamples of generator seeds (whole groups),

@@ -1,0 +1,42 @@
+{
+ "DB1": {
+  "mean_kid_b": 116.50754982591549,
+  "mean_kid_binary": 174.30534852508762,
+  "n": 7,
+  "kid_lower": 6,
+  "kid_clearly_lower": 4,
+  "fid_lower": 6
+ },
+ "DB2": {
+  "mean_kid_b": 149.11266251355792,
+  "mean_kid_binary": 197.44298926676657,
+  "n": 7,
+  "kid_lower": 5,
+  "kid_clearly_lower": 4,
+  "fid_lower": 5
+ },
+ "DB3": {
+  "mean_kid_b": 136.94222837791202,
+  "mean_kid_binary": 181.19608131336662,
+  "n": 7,
+  "kid_lower": 6,
+  "kid_clearly_lower": 4,
+  "fid_lower": 7
+ },
+ "SFinGe": {
+  "mean_kid_b": 151.4757732215468,
+  "mean_kid_binary": 196.8186290132985,
+  "n": 7,
+  "kid_lower": 4,
+  "kid_clearly_lower": 4,
+  "fid_lower": 6
+ },
+ "all": {
+  "mean_kid_b": 138.50955348473306,
+  "mean_kid_binary": 187.44076202962987,
+  "n": 28,
+  "kid_lower": 21,
+  "kid_clearly_lower": 16,
+  "fid_lower": 24
+ }
+}

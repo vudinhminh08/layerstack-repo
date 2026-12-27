@@ -1,0 +1,86 @@
+{
+ "gb_latex": {
+  "ours_copy_rate": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "ours_mean_ratio": 0.8178084743003459,
+  "ours_authenticity": 0.9706666666666667,
+  "abbas_copy_rate": 0.016,
+  "abbas_mean_ratio": 0.6534923708642911,
+  "abbas_authenticity": 0.94
+ },
+ "gb_ecoflex": {
+  "ours_copy_rate": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "ours_mean_ratio": 0.7963527174862056,
+  "ours_authenticity": 0.9666666666666667,
+  "abbas_copy_rate": 0.0,
+  "abbas_mean_ratio": 0.69010279364789,
+  "abbas_authenticity": 0.996
+ },
+ "gb_gelatin": {
+  "ours_copy_rate": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "ours_mean_ratio": 0.8407670800233901,
+  "ours_authenticity": 0.9813333333333333,
+  "abbas_copy_rate": 0.004,
+  "abbas_mean_ratio": 0.906379978554417,
+  "abbas_authenticity": 0.976
+ },
+ "gb_woodglue": {
+  "ours_copy_rate": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "ours_mean_ratio": 0.8798643427056704,
+  "ours_authenticity": 0.8973333333333334,
+  "abbas_copy_rate": 0.124,
+  "abbas_mean_ratio": 0.6229378593482215,
+  "abbas_authenticity": 0.628
+ },
+ "cm_bodydouble": {
+  "ours_copy_rate": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "ours_mean_ratio": 0.798841525060415,
+  "ours_authenticity": 0.9224021592442645,
+  "abbas_copy_rate": 0.10931174089068826,
+  "abbas_mean_ratio": 0.5883698472550423,
+  "abbas_authenticity": 0.2813765182186235
+ },
+ "cm_ecoflex": {
+  "ours_copy_rate": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "ours_mean_ratio": 0.8595207699159152,
+  "ours_authenticity": 0.9939759036144578,
+  "abbas_copy_rate": 0.01606425702811245,
+  "abbas_mean_ratio": 0.8257825864225548,
+  "abbas_authenticity": 0.8875502008032129
+ },
+ "cm_playdoh": {
+  "ours_copy_rate": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "ours_mean_ratio": 0.9505498570251593,
+  "ours_authenticity": 1.0,
+  "abbas_copy_rate": 0.0,
+  "abbas_mean_ratio": 0.9472718069786672,
+  "abbas_authenticity": 0.9937629937629938
+ }
+}

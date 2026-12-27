@@ -1,0 +1,44 @@
+{
+ "Training|GreenBit": {
+  "live_used": 996,
+  "live_total": 1000,
+  "spoofs": {
+   "ecoflex": 250,
+   "gelatin": 250,
+   "latex": 250,
+   "woodglue": 250
+  }
+ },
+ "Training|CrossMatch": {
+  "live_used": 1510,
+  "live_total": 1510,
+  "spoofs": {
+   "bodydouble": 494,
+   "ecoflex": 498,
+   "playdoh": 481
+  }
+ },
+ "Testing|GreenBit": {
+  "live_used": 995,
+  "live_total": 1000,
+  "spoofs": {
+   "ecoflex": 250,
+   "gelatin": 250,
+   "latex": 250,
+   "liquid_ecoflex": 250,
+   "rtv": 250,
+   "woodglue": 250
+  }
+ },
+ "Testing|CrossMatch": {
+  "live_used": 1500,
+  "live_total": 1500,
+  "spoofs": {
+   "bodydouble": 300,
+   "ecoflex": 270,
+   "gelatin": 300,
+   "oomoo": 297,
+   "playdoh": 281
+  }
+ }
+}

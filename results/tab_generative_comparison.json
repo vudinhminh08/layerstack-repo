@@ -1,0 +1,101 @@
+[
+ {
+  "Method": "SFinGe [cappelli2002synthetic]",
+  "Sample type": "Bona fide",
+  "Model architecture": "Handcrafted filter bank",
+  "Identity preservation": "Mathematical model",
+  "Multi-material strategy": "N/A",
+  "Conditioning input": "Singularity points",
+  "TSTR PAD evaluation": "N/A"
+ },
+ {
+  "Method": "PrintsGAN [engelsma2022printsgan]",
+  "Sample type": "Bona fide",
+  "Model architecture": "Multi-stage GAN",
+  "Identity preservation": "Learned latent z_id",
+  "Multi-material strategy": "N/A",
+  "Conditioning input": "Random noise",
+  "TSTR PAD evaluation": "N/A (Matching only)"
+ },
+ {
+  "Method": "FPGAN-Control [shoshan2024fpgan]",
+  "Sample type": "Bona fide",
+  "Model architecture": "StyleGAN2 + identity/appearance losses",
+  "Identity preservation": "Disentangled identity latent",
+  "Multi-material strategy": "N/A",
+  "Conditioning input": "Identity and appearance latents",
+  "TSTR PAD evaluation": "N/A (Matching only)"
+ },
+ {
+  "Method": "GenPrint [grosz2024universal]",
+  "Sample type": "Bona fide",
+  "Model architecture": "Latent Diffusion (ControlNet)",
+  "Identity preservation": "Yes",
+  "Multi-material strategy": "N/A",
+  "Conditioning input": "Learned ridge silhouette + text + VGG style",
+  "TSTR PAD evaluation": "N/A (Matching only)"
+ },
+ {
+  "Method": "Pan et al. [pan2026identity]",
+  "Sample type": "Contactless bona fide",
+  "Model architecture": "Latent Diffusion (ControlNet)",
+  "Identity preservation": "Yes",
+  "Multi-material strategy": "N/A",
+  "Conditioning input": "Deterministic binary map",
+  "TSTR PAD evaluation": "N/A"
+ },
+ {
+  "Method": "UMT [gajawada2019universal]",
+  "Sample type": "Spoof",
+  "Model architecture": "Style-transfer wrapper",
+  "Identity preservation": "Preserves bona fide content",
+  "Multi-material strategy": "One network, spoof exemplars as style",
+  "Conditioning input": "Bona fide image + real spoof exemplars",
+  "TSTR PAD evaluation": "No (Augmentation)"
+ },
+ {
+  "Method": "UMG [chugh2021fingerprint]",
+  "Sample type": "Spoof",
+  "Model architecture": "AdaIN style wrapper",
+  "Identity preservation": "Preserves source patch",
+  "Multi-material strategy": "Pairwise transfer",
+  "Conditioning input": "Known real spoofs",
+  "TSTR PAD evaluation": "No (Augmentation)"
+ },
+ {
+  "Method": "SpoofGAN [grosz2023spoofgan]",
+  "Sample type": "Live & Spoof",
+  "Model architecture": "Multi-stage texture GAN",
+  "Identity preservation": "Synthetic identity; no specified real source",
+  "Multi-material strategy": "11 separate networks",
+  "Conditioning input": "Random noise z",
+  "TSTR PAD evaluation": "Yes (36.5-56.1 % TDR)"
+ },
+ {
+  "Method": "Abbas et al. [abbas2026conditional]",
+  "Sample type": "Live & Spoof",
+  "Model architecture": "StyleGAN3 + CycleGAN",
+  "Identity preservation": "Not measured",
+  "Multi-material strategy": "8 separate CycleGANs",
+  "Conditioning input": "Synthetic live images",
+  "TSTR PAD evaluation": "Yes (52 % Accuracy)"
+ },
+ {
+  "Method": "Tang et al. [tang2024enhancing]",
+  "Sample type": "Spoof patches",
+  "Model architecture": "CycleWGAN-GP",
+  "Identity preservation": "Implicit (patch translation)",
+  "Multi-material strategy": "3 separate models",
+  "Conditioning input": "Live patches",
+  "TSTR PAD evaluation": "No (Detector scores only)"
+ },
+ {
+  "Method": "Proposed",
+  "Sample type": "Spoof",
+  "Model architecture": "SPADE Generator",
+  "Identity preservation": "Yes, measured",
+  "Multi-material strategy": "1 model (7 combinations)",
+  "Conditioning input": "4-channel geometric map",
+  "TSTR PAD evaluation": "Yes (AUC & APCER)"
+ }
+]
