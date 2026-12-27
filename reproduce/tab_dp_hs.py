@@ -37,7 +37,7 @@ if __name__ == "__main__":
     ap.add_argument("--runs", default="runs"); ap.add_argument("--layout"); ap.add_argument("--out", default="results/tab_dp_hs.json")
     a = ap.parse_args(); A = Arms(a.runs, a.layout); out = {}
     for c in COMBOS:
-        g = lambda arm: A.runs_of(f"dp_hs/{arm}", c, group=arm)  # noqa: E731
+        g = lambda arm: A.runs_of(f"dp_hs/{arm}", c, group=arm, expect=10)  # noqa: E731
         ours = [r for x in OURS for r in g(x)]; fl, ce = g("floor"), g("ceiling")
         r = {"ours": stats.bootstrap_median(ours, seed=1), "floor": stats.bootstrap_median(fl, seed=2),
              "ceiling": stats.bootstrap_median(ce, seed=2), "ours_minus_floor": stats.bootstrap_diff(ours, fl, seed=3),

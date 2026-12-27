@@ -7,7 +7,8 @@ Arms (MoSFPAD-inspired detector, seeds 1-10; ours: 3 generator seeds x 10 detect
   abbas_retrained             retrained per-material CycleGAN (one model per material)
   abbas_released              released CycleGAN weights of Abbas et al.
 Reported: median AUC over runs; for ours a 95 % hierarchical bootstrap interval (seed 1); gap bridged from medians;
-differences ours - floor and ours - retrained baseline with intervals (seed 3; floor/baseline medians seed 2).
+differences ours - floor and ours - retrained baseline with intervals (seed 3); medians of the floor, ceiling and
+released weights with seed 2, of the retrained baseline with seed 1.
 
   python reproduce/tab_tstr_main_results.py [--runs runs] [--layout layout.json] [--out results/tab_tstr_main_results.json]
 """

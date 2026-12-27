@@ -18,10 +18,9 @@ OURS = ["ours_g1", "ours_g2", "ours_g3"]
 def split_table(A: Arms, split: str, apcer: bool) -> dict:
     out = {}
     for d in MATS:
-        g = lambda arm: A.runs_of(f"{split}/{arm}", d, group=arm)  # noqa: E731
+        g = lambda arm: A.runs_of(f"{split}/{arm}", d, group=arm, expect=10)  # noqa: E731
         ours = [r for a in OURS for r in g(a)]
         fl, ab, ce = g("floor"), g("abbas_retrained"), g("ceiling")
-        assert len(ours) == 30 and len(fl) == len(ab) == len(ce) == 10, (split, d)
         r = {"ours": stats.bootstrap_median(ours, seed=1), "abbas_retrained": stats.bootstrap_median(ab, seed=1),
              "floor": stats.bootstrap_median(fl, seed=1), "ceiling": stats.bootstrap_median(ce, seed=1),
              "ours_minus_floor": stats.bootstrap_diff(ours, fl, seed=3), "ours_minus_abbas": stats.bootstrap_diff(ours, ab, seed=3),

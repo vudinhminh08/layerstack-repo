@@ -143,3 +143,14 @@ def test_runs_of_requires_detector_seeds(tmp_path):
     (tmp_path / "c" / "s3").mkdir(parents=True); (tmp_path / "c" / "s3" / "predictions.csv").write_text("")
     with pytest.raises(ValueError, match="repeated"):
         Arms(str(tmp_path), str(lay)).runs_of("b", "gb_latex")
+
+
+def test_reader_int8_inputs_equal_normalized():
+    from spoofgen import reader as RD
+    rng = np.random.default_rng(0)
+    q = rng.integers(-127, 128, (3, 4, 256, 256)).astype(np.int8); q[:, 0] = np.abs(q[:, 0])
+    f = (q.astype(np.float32) / 127).astype(np.float16).astype(np.float32)
+    assert np.array_equal(RD.dequantize(q), f)
+    torch.manual_seed(0); net = RD.Readout(4)
+    d1, m1 = RD.descriptors(net, q, [0, 1, 2, 3], "cpu"); d2, m2 = RD.descriptors(net, f, [0, 1, 2, 3], "cpu")
+    assert np.array_equal(d1, d2) and np.array_equal(m1, m2) and m1.max() <= 1

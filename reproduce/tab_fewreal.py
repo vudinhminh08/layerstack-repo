@@ -15,8 +15,8 @@ if __name__ == "__main__":
     ap.add_argument("--runs", default="runs"); ap.add_argument("--layout"); ap.add_argument("--out", default="results/tab_fewreal.json")
     a = ap.parse_args(); A = Arms(a.runs, a.layout); out = {}
     for c in ALL11:
-        g = lambda arm: A.runs_of(f"fewreal/{arm}", c, group=arm)  # noqa: E731
-        ours = [r for x in OURS for r in g(x)]; it, ab = g("real10"), g("real10_abbas"); ce = A.runs_of("ceiling", c)
+        g = lambda arm: A.runs_of(f"fewreal/{arm}", c, group=arm, expect=10)  # noqa: E731
+        ours = [r for x in OURS for r in g(x)]; it, ab = g("real10"), g("real10_abbas"); ce = A.runs_of("ceiling", c, expect=10)
         r = {"real10": stats.median_apcer(it, 0.01), "real10_abbas": stats.median_apcer(ab, 0.01),
              "real10_ours": stats.median_apcer(ours, 0.01), "all_real": stats.median_apcer(ce, 0.01),
              "ours_minus_real10": stats.bootstrap_diff_apcer(ours, it, 0.01, seed=3),

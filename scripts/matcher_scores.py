@@ -31,9 +31,7 @@ if __name__ == "__main__":
     gen, imp = MT.set_pairs(a.set, rows)
     work = os.path.abspath(f"{a.work}/{a.set}"); pngs, xyts = MT.prepare(rows, work, a.workers)
     sa = MT.sourceafis_scores(a.jar, pngs, gen + imp, a.workers)
-    used = sorted({k for p in gen + imp for k in p}); pos = {k: n for n, k in enumerate(used)}
-    S = MT.bozorth_matrix(xyts, used, used, work)
-    bz = np.array([S[pos[i], pos[j]] for i, j in gen + imp], np.float32)
+    bz = MT.bozorth_scores(xyts, gen + imp, work)
     os.makedirs(a.scores, exist_ok=True)
     for name, sc in (("sourceafis", sa), ("bozorth3", bz)):
         np.savez(f"{a.scores}/{a.set}__{name}__seed0.npz", gen=sc[:len(gen)], imp=sc[len(gen):])

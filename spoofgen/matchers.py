@@ -39,24 +39,47 @@ def fvc_rows(fvc_root: str, name: str) -> list[dict]:
     return rows
 
 
+def _sha256(path: str) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
 def _prepare(args):
     import cv2
     row, out_dir = args
     png, base = f"{out_dir}/{row['id']}.png", f"{out_dir}/{row['id']}"
-    if not os.path.exists(base + ".xyt"):
-        im = cv2.imread(row["path"], cv2.IMREAD_GRAYSCALE); f = 500.0 / float(row["ppi"])
-        if abs(f - 1) > 1e-3:
-            im = cv2.resize(im, None, fx=f, fy=f, interpolation=cv2.INTER_AREA if f < 1 else cv2.INTER_CUBIC)
-        cv2.imwrite(png, im); minutiae(png, base)
+    im = cv2.imread(row["path"], cv2.IMREAD_GRAYSCALE); f = 500.0 / float(row["ppi"])
+    if abs(f - 1) > 1e-3:
+        im = cv2.resize(im, None, fx=f, fy=f, interpolation=cv2.INTER_AREA if f < 1 else cv2.INTER_CUBIC)
+    cv2.imwrite(png, im); minutiae(png, base)
     return png, base + ".xyt"
 
 
 def prepare(rows: list[dict], out_dir: str, workers: int = 6):
-    """500 ppi PNG (SourceAFIS input) and MINDTCT .xyt of every image; returns the two path lists in row order."""
+    """500 ppi PNG (SourceAFIS input) and MINDTCT .xyt of every image; returns the two path lists in row order.
+    <out_dir>/prepared.json records the source (SHA-256) and resolution of every image; a directory prepared from other
+    images or settings is refused, and the images are prepared again unless every PNG and .xyt is present."""
     os.makedirs(out_dir, exist_ok=True)
-    with Pool(workers) as pool:
-        out = pool.map(_prepare, [(r, out_dir) for r in rows], chunksize=4)
-    return [p for p, _ in out], [x for _, x in out]
+    rec = {r["id"]: {"sha256": _sha256(r["path"]), "ppi": float(r["ppi"])} for r in rows}
+    mpath = f"{out_dir}/prepared.json"
+    if os.path.exists(mpath):
+        if json.load(open(mpath)) != rec:
+            raise ValueError(f"{out_dir} was prepared from other images or resolutions: use another directory")
+    elif any(n.endswith((".png", ".xyt")) for n in os.listdir(out_dir)):
+        raise ValueError(f"{out_dir} holds prepared images without a record: use another directory")
+    pngs = [f"{out_dir}/{r['id']}.png" for r in rows]; xyts = [f"{out_dir}/{r['id']}.xyt" for r in rows]
+    if not (os.path.exists(mpath) and all(map(os.path.exists, pngs + xyts))):
+        for x in xyts:                                     # minutiae() keeps an existing .xyt
+            if os.path.exists(x):
+                os.remove(x)
+        with Pool(workers) as pool:
+            pool.map(_prepare, [(r, out_dir) for r in rows], chunksize=4)
+        json.dump(rec, open(mpath, "w"))
+    return pngs, xyts
 
 
 class SourceAFIS:
@@ -128,19 +151,23 @@ def sourceafis_scores(jar: str, pngs: list[str], pairs, workers: int = 6) -> np.
     return np.concatenate([np.asarray(p, np.float32) for p in parts])
 
 
-def bozorth_matrix(xyts: list[str], probes, gallery, tmp_dir: str) -> np.ndarray:
-    """S[a, b] = BOZORTH3 score of probe probes[a] against gallery[b]."""
-    gl = f"{tmp_dir}/_gallery_{os.getpid()}.lis"
-    open(gl, "w").write("\n".join(xyts[j] for j in gallery) + "\n")
-    S = np.zeros((len(probes), len(gallery)), np.float32)
-    for a, i in enumerate(probes):
-        o = subprocess.run([nbis("bozorth3"), "-A", f"maxfiles={len(gallery) + 10}", "-p", xyts[i], "-G", gl],
+def bozorth_scores(xyts: list[str], pairs, tmp_dir: str) -> np.ndarray:
+    """BOZORTH3 score of each pair (probe index, gallery index): one `bozorth3 -p <probe> -G <list>` call per probe over
+    the galleries it is paired with (each score depends only on its two minutiae files)."""
+    pairs = [(int(i), int(j)) for i, j in pairs]; by = {}
+    for n, (i, j) in enumerate(pairs):
+        by.setdefault(i, []).append((j, n))
+    out = np.zeros(len(pairs), np.float32); gl = f"{tmp_dir}/_gallery_{os.getpid()}.lis"
+    for i, gs in by.items():
+        open(gl, "w").write("\n".join(xyts[j] for j, _ in gs) + "\n")
+        o = subprocess.run([nbis("bozorth3"), "-A", f"maxfiles={len(gs) + 10}", "-p", xyts[i], "-G", gl],
                            check=True, capture_output=True, text=True).stdout.split()
-        if len(o) != len(gallery):
-            raise RuntimeError(f"bozorth3 returned {len(o)} scores for {len(gallery)} galleries")
-        S[a] = np.array(o, np.float32)
-    os.remove(gl)
-    return S
+        if len(o) != len(gs):
+            raise RuntimeError(f"bozorth3 returned {len(o)} scores for {len(gs)} galleries")
+        out[[n for _, n in gs]] = np.array(o, np.float32)
+    if os.path.exists(gl):
+        os.remove(gl)
+    return out
 
 
 def fvc_pairs(n_fingers: int = 100, n_imp: int = 8):

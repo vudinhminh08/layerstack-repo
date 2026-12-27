@@ -108,12 +108,21 @@ def masked_cosine(d1, m1, d2, m2):
     return x12 / np.clip(x1 * x2, 1e-3, None)
 
 
+def dequantize(a) -> np.ndarray:
+    """Stored inputs (int8 x 127, as written by `aligned_b`) -> the float inputs of the reader: a / 127, rounded to
+    float16 as in the paper's runs; float arrays are taken as already normalized."""
+    a = np.asarray(a)
+    if a.dtype == np.int8:
+        return (a.astype(np.float32) / 127).astype(np.float16).astype(np.float32)
+    return a.astype(np.float32)
+
+
 @torch.no_grad()
 def descriptors(net, arr, ch, device, bs=128):
-    """arr: (n, C, 256, 256) with channel 0 the support; returns descriptors and masks."""
+    """arr: (n, C, 256, 256) int8 x 127 or normalized float, channel 0 the support; returns descriptors and masks."""
     net.eval(); D, M = [], []
     for s in range(0, len(arr), bs):
-        t = torch.from_numpy(np.asarray(arr[s:s + bs]).astype(np.float32)).to(device)
+        t = torch.from_numpy(dequantize(arr[s:s + bs])).to(device)
         d, m = net(t[:, ch], t[:, :1])
         D.append(d.float().cpu().numpy()); M.append(m.float().cpu().numpy())
     return np.concatenate(D), np.concatenate(M)
@@ -125,7 +134,7 @@ def threshold_at_fmr(impostor, fmr):
 
 
 def train(X, y, Xv, val_pairs, ch, out, seed=0, steps=12000, batch=64, lr=1e-3, eval_every=500, device="cuda"):
-    """X: (n, C, 256, 256) float arrays (int8 / 127), channel 0 = support; y: class per image; Xv and val_pairs: validation
+    """X: (n, C, 256, 256) int8 x 127 (or normalized float), channel 0 = support; y: class per image; Xv and val_pairs: validation
     images and (i, j, genuine) pairs. Keeps the checkpoint with the best validation TMR at FMR 1 %."""
     torch.manual_seed(seed); rng = np.random.default_rng(seed); torch.backends.cudnn.benchmark = True
     C = int(y.max()) + 1
@@ -136,7 +145,7 @@ def train(X, y, Xv, val_pairs, ch, out, seed=0, steps=12000, batch=64, lr=1e-3, 
     best = -1.0
     for step in range(1, steps + 1):
         b = rng.integers(len(X), size=batch)
-        t = augment(torch.from_numpy(X[b].astype(np.float32)).to(device), rng)
+        t = augment(torch.from_numpy(dequantize(X[b])).to(device), rng)
         loss = head(net.embed(t[:, ch], t[:, :1]), torch.from_numpy(y[b]).long().to(device))
         opt.zero_grad(set_to_none=True); loss.backward()
         torch.nn.utils.clip_grad_norm_(params, 5.0); opt.step(); sch.step()
