@@ -44,15 +44,18 @@ and trained the same way. The retrained models come from `scripts/train_cyclegan
   code); `scripts/render_sets.py --sources <file>` renders them (`--input-kind image_mask` with an image-input generator
   for the image + mask arm). Arms are laid out as `sources/<arm>_<src>_g<k>` for `tab_sources.py` and
   `tab_sfinge_model.py`, which require three generator seeds x ten detector runs.
-- **Fidelity cells**: `scripts/fidelity_cells.py` (KID, FID, PRDC on Inception features) for every arm and code, then
+- **Fidelity cells**: `scripts/fidelity_cells.py` (KID, FID, PRDC on Inception features) on the rendered sets
+  (`spoof_Testing_<code>.npy` as reference, the `synth_<arm>_<code>.npy` of each arm; each set is first written as 8-bit
+  PNGs, dark ridges, in set order) for every arm and code, then
   `scripts/fidelity_table_input.py` (our cell = median over the generator seeds; AUC from `tab_tstr_main_results.json`)
   writes the cells of `tab_fidelity.py`. For S-tab:image_input the reference is the real *training* spoofs.
 - **Sensor classifier**: `scripts/sensor_scores.py` prepares the real FVC2004 DB1_A/DB2_A impressions, runs
   `spoofgen.sensor_classifier.cross_fitted_scores` on the rendered sets and writes the `scores.npz` of
   `tab_sensor_signature.py`.
-- **Reader of B**: `spoofgen.reader.train` and `spoofgen.reader.evaluate` on the aligned inputs (`aligned_b`); the scores
-  of every system on every set (`<set>__<system>__seed<s>.npz`; BOZORTH3 and SourceAFIS 3.18.1 scores computed with
-  their official tools on the same pairs) are assembled by `scripts/representation_input.py` into the input of
+- **Reader of B**: `spoofgen.reader.train` on the aligned inputs (`aligned_b`); `scripts/reader_scores.py` writes the
+  pair scores of each reader seed on each set and `scripts/matcher_scores.py` those of BOZORTH3 (NBIS 5.0.0) and
+  SourceAFIS 3.18.1 (runner in `tools/sourceafis`) on the same pairs (`spoofgen.matchers.set_pairs`), as
+  `<set>__<system>__seed<s>.npz`; `scripts/representation_input.py` assembles them into the input of
   `tab_representation_identity.py`, including the paired difference B - raw image.
 - **Figures**: `reproduce/figures.py tstr | fid_auc | coverage | identity`.
 
@@ -67,7 +70,7 @@ and trained the same way. The retrained models come from `scripts/train_cyclegan
 | S-tab:dp_hs | `tab_dp_hs.py` | generators retrained per sensor; live validation sets scored as `val_live` |
 | S-tab:fewreal | `tab_fewreal.py` | `--arm real --real-fraction 0.1 --subset-seed 0` (10 % real), `--arm <synthetic> --with-real --real-fraction 0.1` (10 % real + synthetic) |
 | tab:identity_main, S-tab:flare_identity_results, S-tab:paired_tmr, S-fig:coverage | `tab_identity_main.py` | FLARE scores of ours x 3, real spoofs, live impostor pairs |
-| S-tab:bozorth3 | `tab_bozorth3.py` | MINDTCT minutiae of queries and galleries |
+| S-tab:bozorth3 | `tab_bozorth3.py` | MINDTCT minutiae of queries and galleries; impostor galleries of the real spoofs (`--real-impostors`, available on request) |
 | tab:sources, S-tab:source_sensor | `tab_sources.py` | spoofs from FVC2004 DB1_A/DB2_A/DB3_A, SFinGe, model-built identities; image + mask |
 | S-tab:source_contrast | `tab_source_contrast.py` | DB1_A to DB2_A / DB3_A, ours vs image + mask (or `--other binary`) |
 | S-tab:source_identity | `tab_source_identity.py` | FLARE scores of FVC2004 impressions (DB3_A at 512 ppi) |
@@ -90,6 +93,6 @@ and trained the same way. The retrained models come from `scripts/train_cyclegan
 ## Statistics
 
 `spoofgen/stats.py` implements the intervals of every PAD table: 2,000 resamples of generator seeds (whole groups),
-detector runs within each drawn seed, and test subjects (live and spoof subjects separately). The bootstrap seeds used by
-each script are those of the paper (medians and intervals: 1 for our arm, 2 for single-generator arms, 3 for
-differences; 5 for the APCER differences of LivDet2013; 11 for the source contrast).
+detector runs within each drawn seed, and test subjects (live and spoof subjects separately). Each script fixes the
+bootstrap seeds with which the paper's intervals were computed (the `seed=` arguments of its `stats` calls); they differ
+between tables and arms, and another seed moves the interval endpoints by Monte Carlo error.

@@ -3,7 +3,8 @@
 Code accompanying the manuscript of the same title (under review). It contains the method, the evaluation protocols
 and one script per table of the paper and its supplementary material.
 
-**Availability.** As stated in the paper's *Data and Code Availability* section, the code, the split and subject lists
+**Availability.** As stated in the paper's *Data and Code Availability* section, the code and the experiment
+scripts are available in this repository (https://github.com/vudinhminh08/layerstack-repo). The split and subject lists
 and the per-run results behind every table are available from the corresponding author upon reasonable request;
 generator checkpoints are shared only under a research-use agreement. No fingerprint image, generated spoof or
 per-image biometric data is included here.
@@ -37,7 +38,7 @@ per-image biometric data is included here.
 |---|---|
 | `spoofgen/` | the method and the evaluation protocols |
 | `scripts/` | data preparation (`build_b.py`, `build_pad_sets.py`), rendering (`render_sets.py`), extractor timing |
-| `reproduce/` | one script per table; each prints the table and writes `results/<table>.json` |
+| `reproduce/` | one script per table; each prints the table and writes `results/<table>.json` (`tab_extractor.py` only prints the extractor settings) |
 | `tests/` | unit tests (`python -m pytest tests`) |
 | `docs/` | setup, data, training and the table-to-script map |
 | `environment/` | Python requirements |
@@ -52,6 +53,5 @@ per-image biometric data is included here.
 
 ## Licence and citation
 
-This copy is shared with reviewers on request, for reviewing and reproducing the results of the paper; it is not
-licensed for redistribution or other use. The licence and the citation will be added at publication. Third-party code
+The licence and the citation will be added at publication. Third-party code
 is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

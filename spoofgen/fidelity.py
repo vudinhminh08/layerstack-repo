@@ -18,6 +18,23 @@ import numpy as np
 SEED = 20261016
 
 
+def set_to_uint8(x) -> np.ndarray:
+    """One image of a rendered set (float in [-1, 1], bright ridges) -> the 8-bit image (dark ridges) that the paper's
+    fidelity measurements read: round(clip((1 - x) * 127.5, 0, 255))."""
+    return np.clip((1 - np.asarray(x, np.float32)) * 127.5, 0, 255).round().astype(np.uint8)
+
+
+def export_set_pngs(npy_path: str, out_dir: str) -> list[str]:
+    """Write every image of a rendered set as <out_dir>/<index:04d>.png, in set order; return the paths."""
+    import os
+    from PIL import Image
+    a = np.load(npy_path, mmap_mode="r"); os.makedirs(out_dir, exist_ok=True); paths = []
+    for i in range(len(a)):
+        p = f"{out_dir}/{i:04d}.png"
+        Image.fromarray(set_to_uint8(a[i])).save(p); paths.append(p)
+    return paths
+
+
 def inception_features(paths, batch_size: int = 32, device: str = "cpu", weights_path=None) -> np.ndarray:
     import torch
     from PIL import Image

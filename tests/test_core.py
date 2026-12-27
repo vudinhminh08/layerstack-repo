@@ -119,3 +119,27 @@ def test_reader_size():
     from spoofgen.reader import Readout
     n = sum(p.numel() for p in Readout(4).parameters())
     assert 0.24e6 < n < 0.27e6
+
+
+def test_fidelity_png_projection():
+    from spoofgen.fidelity import set_to_uint8
+    x = np.array([[1.0, -1.0, 0.0, 0.5, 2.0]], np.float16)
+    assert set_to_uint8(x).tolist() == [[0, 255, 128, 64, 0]]
+
+
+def test_runs_of_requires_detector_seeds(tmp_path):
+    import json
+    import sys
+    sys.path.insert(0, "reproduce")
+    from common import Arms
+    for k in list(range(2, 12)):
+        (tmp_path / "a" / f"s{k}").mkdir(parents=True)
+        (tmp_path / "a" / f"s{k}" / "predictions.csv").write_text("")
+    A = Arms(str(tmp_path))
+    with pytest.raises(ValueError, match="seeds 1..10"):
+        A.runs_of("a", "gb_latex", expect=10)
+    lay = tmp_path / "lay.json"
+    lay.write_text(json.dumps({"b": f"{tmp_path}/*/s3/predictions.csv"}))
+    (tmp_path / "c" / "s3").mkdir(parents=True); (tmp_path / "c" / "s3" / "predictions.csv").write_text("")
+    with pytest.raises(ValueError, match="repeated"):
+        Arms(str(tmp_path), str(lay)).runs_of("b", "gb_latex")

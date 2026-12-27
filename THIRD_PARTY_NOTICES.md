@@ -31,3 +31,7 @@ SOFTWARE.
 
 External tools used but not included: FLARE (Pan et al., 2025), NIST NBIS 5.0.0, junyanz/pytorch-CycleGAN-and-pix2pix,
 the released weights of Abbas et al., SourceAFIS, torch-fidelity, pytorch-fid, prdc. Each keeps its own licence.
+
+`tools/sourceafis` builds a small runner around SourceAFIS for Java 3.18.1 (com.machinezoo.sourceafis:sourceafis,
+https://sourceafis.machinezoo.com, Apache License 2.0), with Jackson 2.18.3 (Apache License 2.0) and SLF4J 2.0.17 (MIT
+License). These libraries are downloaded by Maven when the runner is built; none of their code is included here.

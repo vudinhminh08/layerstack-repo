@@ -32,7 +32,7 @@ if __name__ == "__main__":
                     help="imask (Table S-tab:source_contrast) or binary (binary-map comparison)")
     ap.add_argument("--out", default="results/tab_source_contrast.json")
     a = ap.parse_args(); A = Arms(a.runs, a.layout); out = {}
-    g = lambda arm, c: [r for k in (1, 2, 3) for r in A.runs_of(f"sources/{arm}_g{k}", c, group=f"{arm}_g{k}")]  # noqa: E731
+    g = lambda arm, c: [r for k in (1, 2, 3) for r in A.runs_of(f"sources/{arm}_g{k}", c, group=f"{arm}_g{k}", expect=10)]  # noqa: E731
     for X in ("db2", "db3"):
         out[X] = {}
         for c in ALL11:

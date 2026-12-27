@@ -12,7 +12,8 @@ translation up to +-8 px; the checkpoint with the highest TMR at FMR 1 % on a va
 seeds. The raw-image system uses the same architecture on the aligned image.
 
 The corpus manifests (subjects, splits, pairs of SD301, SD302, FVC and N2N) and the pose estimates are inputs; `evaluate`
-returns TMR at FMR 1 %, 0.1 % and 0.01 % per set, which reproduce/tab_representation_identity.py collects.
+returns TMR at FMR 1 %, 0.1 % and 0.01 % per set; `pair_scores` gives the pair scores that scripts/reader_scores.py
+writes for scripts/representation_input.py.
 """
 from __future__ import annotations
 
@@ -154,6 +155,20 @@ def tmr_at(scores, genuine, fmrs=(0.01, 0.001, 0.0001)) -> dict:
     """TMR at each FMR with the threshold chosen on the impostor scores of the same set."""
     sc = np.asarray(scores, float); g = np.asarray(genuine, bool)
     return {str(f): float(np.mean(sc[g] >= threshold_at_fmr(sc[~g], f))) for f in fmrs}
+
+
+def load_reader(ckpt: str, device="cuda"):
+    """A checkpoint written by `train`: returns the network and its input channels."""
+    st = torch.load(ckpt, map_location="cpu")
+    net = Readout(len(st["channels"])); net.load_state_dict(st["model"])
+    return net.to(device).eval(), list(st["channels"])
+
+
+def pair_scores(net, X, gen_pairs, imp_pairs, ch, device="cuda"):
+    """Masked-cosine scores of the genuine and impostor pairs (probe index, gallery index) of one set."""
+    D, M = descriptors(net, X, ch, device)
+    S = masked_cosine(D, M, D, M)
+    return (np.array([S[i, j] for i, j in gen_pairs], np.float64), np.array([S[i, j] for i, j in imp_pairs], np.float64))
 
 
 def evaluate(net, arrays: dict, pairs: dict, ch, device="cuda") -> dict:

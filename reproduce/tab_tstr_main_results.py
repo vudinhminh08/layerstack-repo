@@ -21,10 +21,9 @@ OURS = ["ours_g1", "ours_g2", "ours_g3"]
 def table(A: Arms) -> dict:
     out = {}
     for c in ALL11:
-        ours = A.pooled(OURS, c)
-        fl, ce = A.runs_of("floor", c), A.runs_of("ceiling", c)
-        rt, rl = A.runs_of("abbas_retrained", c), A.runs_of("abbas_released", c)
-        assert len(ours) == 30 and all(len(x) == 10 for x in (fl, ce, rt, rl)), (c, len(ours), len(fl), len(ce), len(rt), len(rl))
+        ours = A.pooled(OURS, c, expect=10)                   # 3 generator seeds x detector seeds 1..10
+        fl, ce = A.runs_of("floor", c, expect=10), A.runs_of("ceiling", c, expect=10)
+        rt, rl = A.runs_of("abbas_retrained", c, expect=10), A.runs_of("abbas_released", c, expect=10)
         r = {"ours": stats.bootstrap_median(ours, seed=1), "floor": stats.bootstrap_median(fl, seed=2),
              "ceiling": stats.bootstrap_median(ce, seed=2), "abbas_retrained": stats.bootstrap_median(rt, seed=1),
              "abbas_released": stats.bootstrap_median(rl, seed=2),

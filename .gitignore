@@ -22,3 +22,4 @@ __pycache__/
 /runs/
 /scores/
 .DS_Store
+tools/sourceafis/target/

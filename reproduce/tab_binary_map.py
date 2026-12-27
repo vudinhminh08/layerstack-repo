@@ -17,6 +17,7 @@ import os
 import numpy as np
 
 SOURCES = ["DB1", "DB2", "DB3", "SFinGe"]
+MATS = ["gb_latex", "gb_ecoflex", "gb_gelatin", "gb_woodglue", "cm_bodydouble", "cm_ecoflex", "cm_playdoh"]
 
 
 def kid_val(k):
@@ -28,6 +29,10 @@ if __name__ == "__main__":
     ap.add_argument("--cells", required=True); ap.add_argument("--out", default="results/tab_binary_map.json")
     a = ap.parse_args()
     cells = json.load(open(a.cells))
+    want = sorted(f"{src}|{m}" for src in SOURCES for m in MATS)
+    if sorted(cells) != want:
+        raise SystemExit(f"cells must be exactly the 28 source|code pairs; missing {sorted(set(want) - set(cells))}, "
+                         f"extra {sorted(set(cells) - set(want))}")
     out = {}
     for src in SOURCES + ["all"]:
         keys = [k for k in cells if src == "all" or k.split("|")[0] == src]

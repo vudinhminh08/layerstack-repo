@@ -5,8 +5,9 @@ CycleGAN (junyanz/pytorch-CycleGAN-and-pix2pix, commit 2a7afba) with the reporte
       --live-list selected_live.json
 
 --live-list is the paper's live selection (JSON list of file paths relative to the LivDet2015 root, part of the split
-lists available on request). Without it the SHA-256 order rule of `spoofgen.baselines.training_domains` is applied to
-the local paths; its key contains the path string, so it gives a cohort of the same size but not the paper's.
+lists available on request) and is required. `--live-rule sha256` instead applies the SHA-256 order rule of
+`spoofgen.baselines.training_domains` to the local paths; its key contains the path string, so it gives a cohort of
+the same size but not the paper's, and is not a reproduction.
 The prepared domains are recorded in <out>/<code>/data/manifest.json; a non-empty data directory prepared from
 other images is refused. All paths are made absolute before the upstream script changes directory.
 """
@@ -27,7 +28,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--livdet2015", required=True); ap.add_argument("--code", required=True)
     ap.add_argument("--cyclegan-root", required=True); ap.add_argument("--out", required=True)
-    ap.add_argument("--live-list", default="", help="JSON list of the live images to use (overrides the selection rule)")
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--live-list", help="JSON list of the paper's live images (relative to the LivDet2015 root)")
+    g.add_argument("--live-rule", choices=["sha256"], help="select live images locally (not the paper's cohort)")
     a = ap.parse_args()
     root, out, cg = (os.path.abspath(x) for x in (a.livdet2015, a.out, a.cyclegan_root))
     live, spoof = BL.training_domains(root, a.code)

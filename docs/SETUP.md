@@ -35,4 +35,4 @@ FLARE ran on an RTX 4070 or an RTX 5070 Ti. Generator training needs a GPU (`--s
 | junyanz/pytorch-CycleGAN-and-pix2pix, commit 2a7afba | retrained baseline of Abbas et al. | `--cyclegan-root` |
 | Released CycleGAN weights of Abbas et al. | released-weights baseline | path argument |
 | Official `prdc` 0.2 and `pytorch-fid` (`calculate_frechet_distance`) | PRDC, FID | — |
-| SourceAFIS | classic matcher of Table S-tab:representation_identity | — |
+| SourceAFIS 3.18.1 (Java 11, Maven) | classic matcher of Table S-tab:representation_identity | `tools/sourceafis`: `mvn -q package` gives `target/sourceafis-runner-1.0.jar` (`scripts/matcher_scores.py --jar`) |

@@ -32,15 +32,19 @@ class Arms:
         return [p for p in ps if re.search(r"s\d+/[^/]+\.csv$", p)]
 
     def runs_of(self, arm: str, combo: str, group: str | None = None, expect: int | None = None):
-        """Runs of one arm on one combination; with expect, exactly that many detector runs are required."""
+        """Runs of one arm on one combination. Each detector seed (directory s<k>) may appear once; with expect=n the
+        runs must be exactly those of detector seeds 1..n."""
         ps = self.paths(arm)
-        if expect is not None and len(ps) != expect:
-            raise ValueError(f"arm {arm}: {len(ps)} detector runs found, {expect} expected")
+        seeds = [int(re.search(r"s(\d+)/[^/]+\.csv$", p).group(1)) for p in ps]
+        if len(set(seeds)) != len(seeds):
+            raise ValueError(f"arm {arm}: repeated detector seeds {sorted(seeds)}")
+        if expect is not None and sorted(seeds) != list(range(1, expect + 1)):
+            raise ValueError(f"arm {arm}: detector seeds {sorted(seeds)}, seeds 1..{expect} expected")
         return [stats.load_run(p, combo, detector=self.detector, group=group or arm) for p in ps]
 
-    def pooled(self, arms: list[str], combo: str):
+    def pooled(self, arms: list[str], combo: str, expect: int | None = None):
         """Runs of several generator seeds; each seed is one bootstrap group."""
-        return [r for a in arms for r in self.runs_of(a, combo)]
+        return [r for a in arms for r in self.runs_of(a, combo, expect=expect)]
 
 
 def dump(obj, path):
