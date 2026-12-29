@@ -51,4 +51,4 @@ the corresponding author upon reasonable request; generator checkpoints are shar
 
 ## Licence and citation
 
-The licence and the citation will be added at publication. Third-party code: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Copyright (c) 2026 Vu Dinh Minh. No licence is granted yet; a licence and the citation will be added at publication. Third-party code keeps its own licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
