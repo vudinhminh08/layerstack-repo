@@ -23,4 +23,3 @@ __pycache__/
 /scores/
 .DS_Store
 tools/sourceafis/target/
-!docs/figures/*.png

@@ -8,15 +8,22 @@ extractor encodes the finger as a four-channel ridge map **B**, and one shared S
 the chosen material. The spoofs keep the identity of the source finger (FLARE matching) and train PAD detectors that
 are tested on real spoofs (Train on Synthetic, Test on Real).
 
-![Architecture](docs/figures/architecture.png)
+```mermaid
+flowchart LR
+  F["Source finger<br/>live capture, SFinGe or model-built"] -->|closed-form extractor| B["Ridge map B<br/>support, confidence, B_cos, B_sin"]
+  B --> G["Shared SPADE generator G<br/>B and material code m at every decoder level"]
+  M["Material code m<br/>sensor-material combination"] --> G
+  G --> S["Synthetic spoof"]
+  S --> D["Two-scale PatchGAN D<br/>conditioned on m, hinge loss"]
+  R["Real spoofs, unpaired"] --> D
+  S -.-> L["Structural loss<br/>Gabor responses vs. ridge image of B"]
+  B -.-> L
+  S --> P["PAD: train on synthetic,<br/>test on real spoofs"]
+  S --> I["Identity: FLARE, BOZORTH3, SourceAFIS<br/>against a live capture of the source"]
+```
 
-*Spoof synthesis, generator training and evaluation. B holds ridge support, confidence and the weighted cosine and sine
-of the ridge phase; the material code selects the sensor-material combination.*
-
-![Generated spoofs](docs/figures/samples.png)
-
-*One source finger rendered for six combinations. The source is a model-built identity (`spoofgen/model_identities.py`),
-not a person's fingerprint.*
+Modules: `spoofgen/extractor.py` (B), `spoofgen/generator.py` (G, D), `spoofgen/losses.py`, `spoofgen/pad/`,
+`spoofgen/identity.py`.
 
 ## Reproduce
 
@@ -45,8 +52,8 @@ one JSON per table (per-run values removed).
 
 ## Data and availability
 
-LivDet2015, LivDet2013, FVC and NIST datasets are obtained from their providers. Apart from the two illustrative figures
-above (a model-built identity), no fingerprint image, generated spoof or per-image biometric data is included here. The split and subject lists and the per-run results are available from
+LivDet2015, LivDet2013, FVC and NIST datasets are obtained from their providers. No fingerprint
+image, generated spoof or per-image biometric data is included here. The split and subject lists and the per-run results are available from
 the corresponding author upon reasonable request; generator checkpoints are shared only under a research-use agreement.
 
 ## Licence and citation
